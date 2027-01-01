@@ -1,0 +1,2625 @@
+// Menu novo do PSIO: base com as funções do menu original.
+#include <stdio.h>
+#include <string.h>
+#include <psxapi.h>
+#include <psxetc.h>
+#include <psxgpu.h>
+#include <psxpad.h>
+#include <hwregs_c.h>
+#include "cart.h"
+#include "som.h"
+#include "cd.h"
+#include "fundo.h"
+#include "controle.h"
+#include "libcrypt.h"
+#include "fonte.h"
+
+#define NOME      "Psio+"
+#define VERSAO    "1.0.20" // o último número sobe a cada versão
+#define AUTORIA   "by notth4tcold"
+#define LARG      320
+#define ALT       240
+#define LINHAS    11
+#define PASSO     14  // altura de cada linha das listas
+#define LISTA_Y   42
+#define FONTE_X   960
+#define LISA_X    896
+#define CAPA_X    640
+#define CAPA_MAX  128
+#define PAPEL_X   320
+#define PAPEL_MAX 250814  // mesmo limite do menu original
+#define DISCOS    6
+#define SETORES(n) (((n) + 2047) / 2048 * 2048)
+#define BMP_MAX   (54 + CAPA_MAX * CAPA_MAX * 3 + 1024)
+
+/* O kit não traz comparação sem diferenciar maiúsculas. */
+
+static int minusc(int c) {
+	return (c >= 'A' && c <= 'Z') ? c + 32 : c;
+}
+
+static int strncasecmp(const char *a, const char *b, int n) {
+	for (; n > 0; n--, a++, b++) {
+		int d = minusc((uint8_t) *a) - minusc((uint8_t) *b);
+		if (d || !*a)
+			return d;
+	}
+	return 0;
+}
+
+static int strcasecmp(const char *a, const char *b) {
+	return strncasecmp(a, b, 0x7fffffff);
+}
+
+/* Opções: as mesmas do menu original, nas mesmas posições do cartucho. */
+
+static struct {
+	int pal, regiao, direto, fastboot, som, cor, japones, papel, az, protetor, x, y;
+	int progressivo, logo, boot_rapido, vibra;
+} _op = { .progressivo = 1, .logo = 1, .vibra = 1, .regiao = 3, .fastboot = 1, .som = 1, .cor = 4, .az = 1, .protetor = 1 };
+
+static uint8_t _dsp; // modo de áudio que o menu 2.7.19 deixou salvo (0 = K1V4, o de fábrica)
+
+static int faixa(int v, int max, int padrao) {
+	return v >= 0 && v <= max ? v : padrao;
+}
+
+// O 2.7.19 (firmware 2.8) guarda as mesmas opções nas mesmas posições; só a assinatura muda.
+static int opcoes_validas(const uint8_t *c) {
+	return cart_em_sequencia() ? !memcmp(c, "94", 2) : !memcmp(c, "PSX", 3);
+}
+
+static void opcoes_ler(const uint8_t *c) {
+	if (!opcoes_validas(c))
+		return;
+	_dsp         = cart_em_sequencia() ? faixa(c[0x02], 4, 0) : 0;
+	_op.pal      = !faixa(c[0x03], 1, !_op.pal);
+	_op.som      = faixa(c[0x04], 2, 1);
+	_op.logo     = faixa(c[0x05] - 1, 2, 1);
+	_op.boot_rapido = faixa(c[0x0c], 1, 0);
+	_op.vibra    = faixa(c[0x11], 2, 1);
+	_op.progressivo = faixa(c[0x18], 1, 1);
+	_op.protetor = faixa(c[0x07], 1, 1);
+	_op.cor      = faixa(c[0x08], 5, 4);
+	_op.japones  = faixa(c[0x09], 1, 0);
+	_op.fastboot = faixa(c[0x0a], 1, 1);
+	_op.x        = (int8_t) c[0x0f] - (_op.pal ? -2 : 0);
+	_op.y        = (int8_t) c[0x10] - (_op.pal ? 16 : 6);
+	_op.regiao   = faixa(c[0x12], 3, 3);
+	_op.papel    = faixa(c[0x13], 1, 0);
+	_op.direto   = !faixa(c[0x15], 1, 1);
+	_op.az       = faixa(c[0x17], 1, 1);
+	if (_op.x < -20 || _op.x > 20)
+		_op.x = 0;
+	if (_op.y < -16 || _op.y > 16)
+		_op.y = 0;
+}
+
+// Inverso de opcoes_ler; o que este menu não conhece fica como estava.
+static void opcoes_montar(uint8_t *c) {
+	c[0x03] = !_op.pal;
+	c[0x04] = _op.som;
+	c[0x05] = _op.logo + 1;
+	c[0x07] = _op.protetor;
+	c[0x08] = _op.cor;
+	c[0x09] = _op.japones;
+	c[0x0a] = _op.fastboot;
+	c[0x0c] = _op.boot_rapido;
+	c[0x0f] = _op.x + (_op.pal ? -2 : 0);
+	c[0x10] = _op.y + (_op.pal ? 16 : 6);
+	c[0x11] = _op.vibra;
+	c[0x12] = _op.regiao;
+	c[0x13] = _op.papel;
+	c[0x15] = !_op.direto;
+	c[0x17] = _op.az;
+	c[0x18] = _op.progressivo;
+}
+
+/* Carga do console: linhas de vídeo gastas por quadro, pelo contador 1 */
+
+static int      _controle_ligado;
+static volatile uint16_t _gpu_fim;
+static uint16_t _ini;
+static int      _cpu_soma, _gpu_soma, _medidas, _cpu, _gpu;
+
+static void gpu_terminou(void) {
+	_gpu_fim = TIMER_VALUE(1);
+}
+
+/* Vídeo */
+
+static DISPENV  _disp[2];
+static DRAWENV  _draw[2];
+// Camadas, da frente para o fundo
+enum { C_TEXTO, C_CAPA, C_CAIXA, C_JANELA, C_FUNDO, CAMADAS };
+static uint32_t _ot[2][CAMADAS];
+static uint8_t  _pri[2][24576];
+static uint8_t *_p;
+static int      _q;
+
+static void video_ajustar(void) {
+	SetVideoMode(_op.pal ? MODE_PAL : MODE_NTSC);
+	for (int i = 0; i < 2; i++) {
+		_disp[i].isinter  = !_op.progressivo;
+		_disp[i].screen.x = _op.x;
+		_disp[i].screen.y = (_op.pal ? 24 : 0) + _op.y;
+	}
+}
+
+static void video_iniciar(void) {
+	ResetGraph(0);
+	_op.pal = GetVideoMode() == MODE_PAL;
+	for (int i = 0; i < 2; i++) {
+		SetDefDispEnv(&_disp[i], 0, i ? 0 : ALT, LARG, ALT);
+		SetDefDrawEnv(&_draw[i], 0, i ? ALT : 0, LARG, ALT);
+		setRGB0(&_draw[i], FUNDO_R, FUNDO_G, FUNDO_B);
+		_draw[i].isbg = 1;
+	}
+	video_ajustar();
+	RECT f;
+	setRECT(&f, FONTE_X, 0, FONTE_W / 4, FONTE_H);
+	LoadImage(&f, _fonte_px);
+	DrawSync(0);
+	setRECT(&f, FONTE_X, 256, 16, 1);
+	LoadImage(&f, _fonte_pal);
+	DrawSync(0);
+	setRECT(&f, LISA_X, 0, 64, 256);
+	LoadImage(&f, _lisa_px);
+	DrawSync(0);
+	setRECT(&f, FONTE_X, 257, 16, 1);
+	LoadImage(&f, _clara_pal);
+	DrawSync(0);
+	setRECT(&f, FONTE_X, 258, 16, 1);
+	LoadImage(&f, _escura_pal);
+	DrawSync(0);
+	_q = 0;
+	ClearOTagR(_ot[0], CAMADAS);
+	_p = _pri[0];
+	PutDispEnv(&_disp[0]);
+	PutDrawEnv(&_draw[0]);
+}
+
+/* Segundo plano: roda no tempo que sobra de cada quadro */
+
+static int _fundo_pode;            // a lista está na tela: pode começar leituras novas
+static int _fundo_fez;             // a última tarefa encontrou o que fazer
+static int _t_lista_pronta, _t_primeira; // quadros desde que o programa começou
+static int _capas_lidas, _capas_quadros;  // lidas das pastas e quanto tempo levaram
+static int _perdidos, _maior_salto; // quadros perdidos com a lista na tela
+
+static void esperar_quadro(void) {
+	static int ultimo, medindo;
+	int v = VSync(-1), pode = _fundo_pode, salto;
+
+	while (VSync(-1) == v)
+		if (fundo_ativo() || pode) {
+			fundo_passo();
+			if (!fundo_ativo() && !_fundo_fez)
+				pode = 0; // nada a fazer: volta a procurar no próximo quadro
+		}
+	v     = VSync(-1);
+	salto = v - ultimo - 1;
+	if (medindo && _fundo_pode && salto > 0) {
+		_perdidos += salto;
+		if (salto > _maior_salto)
+			_maior_salto = salto;
+	}
+	medindo = _fundo_pode;
+	ultimo  = v;
+}
+
+static void quadro(void) {
+	uint16_t cpu = TIMER_VALUE(1) - _ini;
+	DrawSync(0);
+	uint16_t gpu = _gpu_fim - _ini;
+	int linhas = _op.pal ? 314 : 263;
+	_cpu_soma += cpu > linhas ? 100 : cpu * 100 / linhas;
+	_gpu_soma += gpu > linhas ? 100 : gpu * 100 / linhas;
+	if (++_medidas == 16) {
+		_cpu = _cpu_soma / 16;
+		_gpu = _gpu_soma / 16;
+		_medidas = _cpu_soma = _gpu_soma = 0;
+	}
+	esperar_quadro();
+	if (_controle_ligado)
+		controle_ler();
+	PutDispEnv(&_disp[_q]);
+	PutDrawEnv(&_draw[_q]);
+	SetDispMask(1);
+	_ini = _gpu_fim = TIMER_VALUE(1);
+	DrawOTag(&_ot[_q][CAMADAS - 1]);
+	_q ^= 1;
+	ClearOTagR(_ot[_q], CAMADAS);
+	_p = _pri[_q];
+	som_quadro();
+}
+
+/* Letras e botões: ver fonte.py. O texto é UTF-8; B_XIS e companhia são desenhos. */
+
+enum { MIUDA, LISA, NEGRITA, GRANDE };                 // letras; MIUDA é a de pontos
+enum { BRANCO, CLARO, CINZA, AMARELO, ESCURO };        // ESCURO: sobre a faixa da linha escolhida
+static const uint8_t _tinta[][3] = { { 128, 128, 128 }, { 99, 103, 111 }, { 76, 83, 97 }, { 128, 91, 28 }, { 0, 0, 0 } };
+
+// Linha escolhida e medidores. O âmbar fica na posição 4, a que o menu original grava de fábrica.
+static const char *const _cores[] = { "Azul", "Vermelho", "Verde", "Amarelo", "Âmbar", "Branco" };
+static const uint8_t _rgb[][3] = { { 122, 172, 255 }, { 255, 122, 102 }, { 111, 214, 138 }, { 255, 228, 92 }, { 255, 182, 56 }, { 242, 244, 248 } };
+
+static void pagina(int camada, int dtd, int x, int modo) {
+	DR_TPAGE *t = (DR_TPAGE *) _p;
+	setDrawTPage(t, 0, dtd, getTPage(modo, 0, x, 0));
+	addPrim(&_ot[_q][camada], t);
+	_p += sizeof(DR_TPAGE);
+}
+
+typedef struct { int u, v, w, h, avanco; } Letra;
+
+// Próximo desenho do texto: 0 no fim, 1 letra, 2 botão ou figura (sempre na textura da MIUDA).
+static int letra(int f, const char **t, Letra *l) {
+	int c = (uint8_t) *(*t)++, n;
+	if (!c)
+		return 0;
+	if (c <= ICONES) {
+		l->u = _icone[c - 1][0];
+		l->v = _icone[c - 1][1];
+		l->w = l->avanco = _icone[c - 1][2] + 1;
+		l->h = ICONE_H;
+		return 2;
+	}
+	n = c >= ' ' && c < 127 ? c - ' ' : '?' - ' ';
+	if (c == 0xc3 && ((uint8_t) **t & 0xc0) == 0x80) {
+		int a = _acentuada[(uint8_t) *(*t)++ & 63];
+		n = a ? a : n;
+	}
+	if (f) {
+		const uint8_t *g = _lisa[f - 1][n];
+		l->u = g[0];
+		l->v = g[1];
+		l->w = g[2];
+		l->h = _lisa_alt[f - 1][0];
+		l->avanco = g[3];
+	} else {
+		l->u = n % 32 * 8;
+		l->v = n / 32 * FONTE_CEL_H;
+		l->w = n ? _letra_w[n] : 0;
+		l->h = FONTE_CEL_H;
+		l->avanco = _letra_w[n];
+	}
+	return 1;
+}
+
+static int largura_de(int f, const char *t) {
+	Letra l;
+	int x = 0;
+	while (letra(f, &t, &l))
+		x += l.avanco;
+	return x;
+}
+
+static int largura(const char *t) {
+	return largura_de(LISA, t);
+}
+
+// y é o alto das maiúsculas. Devolve onde o texto terminou.
+static int escrever(int f, int x, int y, const char *t, int tinta) {
+	const uint8_t *c = _tinta[tinta];
+	int k, lx = f ? LISA_X : FONTE_X, topo = f ? _lisa_alt[f - 1][1] : 2;
+	Letra l;
+	while ((k = letra(f, &t, &l))) {
+		if (_p > _pri[_q] + sizeof(_pri[0]) - 1024)
+			break;
+		if (l.w) { // o espaço não se desenha
+			SPRT *s;
+			if (k == 2 && f)
+				pagina(C_TEXTO, 0, lx, 0); // as letras até aqui são de outra textura
+			s = (SPRT *) _p;
+			setSprt(s);
+			setXY0(s, x, y - (k == 2 ? 3 : topo));
+			setUV0(s, l.u, l.v);
+			setWH(s, l.w, l.h);
+			if (k == 2 || !f) {
+				setClut(s, FONTE_X, 256);
+			} else {
+				setClut(s, FONTE_X, tinta == ESCURO ? 258 : 257);
+			}
+			if (k == 2)
+				setRGB0(s, 128, 128, 128);
+			else if (f && tinta == ESCURO) // aqui a tinta é a cor da faixa; a letra sai preta
+				setRGB0(s, _rgb[_op.cor][0], _rgb[_op.cor][1], _rgb[_op.cor][2]);
+			else
+				setRGB0(s, c[0], c[1], c[2]);
+			addPrim(&_ot[_q][C_TEXTO], s);
+			_p += sizeof(SPRT);
+			if (k == 2 && f)
+				pagina(C_TEXTO, 0, FONTE_X, 0);
+		}
+		x += l.avanco;
+	}
+	pagina(C_TEXTO, 0, lx, 0);
+	return x;
+}
+
+static int texto_em(int x, int y, const char *t, int tinta) {
+	return escrever(LISA, x, y, t, tinta);
+}
+
+static void texto(int x, int y, const char *t) {
+	escrever(LISA, x, y, t, BRANCO);
+}
+
+static void texto_meio(int x, int y, const char *t, int tinta) {
+	escrever(LISA, x - largura(t) / 2, y, t, tinta);
+}
+
+static void miudo(int x, int y, const char *t, int tinta) {
+	escrever(MIUDA, x, y, t, tinta);
+}
+
+// Nome vindo do cartão, cortado para caber e sem os caracteres que a fonte não tem.
+// (O sprintf do kit não entende "%.33s".)
+static void nome_curto(char *d, const char *nome, int max) {
+	int i = 0;
+	for (; nome[i] && i < max; i++)
+		d[i] = (nome[i] >= ' ' && nome[i] < 127) ? nome[i] : '_';
+	d[i] = 0;
+	if (nome[i] && max > 2)
+		d[max - 1] = d[max - 2] = '.';
+}
+
+// Corta o nome pela largura em pontos.
+static void nome_caber(char *d, const char *nome, int max, int f) {
+	int n = strlen(nome), inteiro = 1, pontos = largura_de(f, "..");
+	nome_curto(d, nome, n > 63 ? 63 : n);
+	n = strlen(d);
+	while (n && largura_de(f, d) > max - (inteiro ? 0 : pontos)) {
+		d[--n] = 0;
+		inteiro = 0;
+	}
+	if (!inteiro)
+		strcpy(d + n, "..");
+}
+
+// Tira "(USA)" e parecidos do nome da pasta. Devolve a região, ou 0 se não achar.
+static const char *nome_limpo(char *d, const char *nome) {
+	static const char *const reg[][2] = { { "(USA", "América" }, { "(Europe", "Europa" }, { "(Japan", "Japão" },
+		{ "(Brazil", "Brasil" }, { "(World", "Mundial" }, { "(Asia", "Ásia" } };
+	nome_curto(d, nome, 63);
+	for (char *p = d; (p = strchr(p, '(')); p++)
+		for (unsigned i = 0; i < sizeof(reg) / sizeof(reg[0]); i++) {
+			int n = strlen(reg[i][0]);
+			char *f = strchr(p, ')');
+			if (!f || p == d || strncasecmp(p, reg[i][0], n) || (p[n] != ')' && p[n] != ','))
+				continue;
+			while (p > d && p[-1] == ' ')
+				p--;
+			memmove(p, f + 1, strlen(f + 1) + 1);
+			return reg[i][1];
+		}
+	return 0;
+}
+
+static void bloco(int camada, int x, int y, int w, int h, int r, int g, int b) {
+	TILE *t = (TILE *) _p;
+	setTile(t);
+	setXY0(t, x, y);
+	setWH(t, w, h);
+	setRGB0(t, r, g, b);
+	addPrim(&_ot[_q][camada], t);
+	_p += sizeof(TILE);
+}
+
+static void caixa(int x, int y, int w, int h, int r, int g, int b) {
+	bloco(C_CAIXA, x, y, w, h, r, g, b);
+}
+
+// Painel liso, um tom acima do fundo.
+static void janela(int x, int y, int w, int h) {
+	bloco(C_JANELA, x + 1, y, w - 2, h, 20, 26, 38);
+	bloco(C_JANELA, x, y + 1, w, h - 2, 20, 26, 38);
+}
+
+// Linha escolhida: faixa de cantos redondos, com y no alto da linha.
+static void selecao(int x, int y, int w) {
+	const uint8_t *c = _rgb[_op.cor];
+	for (int i = 0; i < 3; i++) {
+		int k = 2 - i;
+		bloco(C_CAIXA, x + k, y + i, w - 2 * k, 15 - 2 * i, c[0], c[1], c[2]);
+	}
+}
+
+static void papel_desenhar(void);
+static int cabecalho(const char *t, const char *direita) {
+	papel_desenhar();
+	if (direita)
+		miudo(304 - largura_de(MIUDA, direita), 20, direita, CINZA);
+	return escrever(GRANDE, 16, 13, t, BRANCO);
+}
+
+/* Registro de etapas: se travar, a última linha diz onde. */
+
+static char _log[20][40];
+static int  _nlog;
+
+static void etapas_desenhar(void) {
+	cabecalho(NOME, "version " VERSAO);
+	for (int i = 0; i < _nlog; i++)
+		miudo(17, 42 + i * 9, _log[i], CLARO);
+}
+
+// Tela de carregamento. A linha de baixo mostra a etapa: se travar, diz onde.
+static void barra_desenhar(int por_cento, const char *t) {
+	const uint8_t *c = _rgb[_op.cor];
+	papel_desenhar();
+	escrever(GRANDE, 160 - largura_de(GRANDE, NOME) / 2, 84, NOME, BRANCO);
+	escrever(MIUDA, 160 - largura_de(MIUDA, "version " VERSAO) / 2, 108, "version " VERSAO, CINZA);
+	caixa(70, 130, (por_cento > 100 ? 100 : por_cento) * 180 / 100, 4, c[0], c[1], c[2]);
+	caixa(70, 130, 180, 4, 28, 35, 51);
+	texto_meio(160, 146, t, CLARO);
+	escrever(MIUDA, 160 - largura_de(MIUDA, AUTORIA) / 2, 212, AUTORIA, CINZA);
+}
+
+static void etapa(const char *t) {
+	if (_nlog == 18) {
+		memmove(_log[0], _log[1], sizeof(_log[0]) * 17);
+		_nlog--;
+	}
+	strncpy(_log[_nlog], t, 39);
+	_log[_nlog++][39] = 0;
+	for (int i = 0; i < 2; i++) {
+		barra_desenhar(_nlog * 4, _log[_nlog - 1]);
+		quadro();
+	}
+}
+
+/* Controle */
+
+static uint16_t _antes = 0xffff;
+static int      _rep, _parado;
+
+static uint16_t botoes(void) {
+	uint16_t agora = controle_botoes();
+	uint16_t novo  = _antes & ~agora;
+	uint16_t setas = ~agora & (PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT);
+	if (setas && agora == _antes) {
+		// segurando: começa em 0,2 s e acelera depois de 0,7 s
+		if (++_rep >= 12 && !((_rep - 12) % (_rep > 40 ? 2 : 3)))
+			novo |= setas;
+	} else {
+		_rep = 0;
+	}
+	_antes = agora;
+	_parado = novo || setas ? 0 : _parado + 1;
+	if ((novo & setas) && !(_rep & 1))
+		som_tocar(SOM_MOVER);
+	if (_op.japones) // bola confirma, X volta
+		novo = (novo & ~(PAD_CROSS | PAD_CIRCLE)) | (novo & PAD_CROSS ? PAD_CIRCLE : 0) | (novo & PAD_CIRCLE ? PAD_CROSS : 0);
+	return novo;
+}
+
+// "SO NO INICIO" (2): vibra apenas na animação de abertura do jogo.
+static void vibrar(int quadros) {
+	if (_op.vibra == 1)
+		controle_vibrar(quadros);
+}
+
+/* Estado */
+
+static Item     _itens[MAX_ITENS];
+static uint16_t _ord[MAX_ITENS], _vis[MAX_ITENS]; // ordem de exibição; os que passam na busca
+static int      _n, _no, _nv, _sel, _topo, _demo, _na_raiz = 1;
+static int      _raiz_id = -1, _raiz_linha; // item aberto por último e sua linha na tela
+static char     _busca[24];
+static uint32_t _papel[SETORES(PAPEL_MAX) / 4 + 1];
+static int      _tem_papel, _papel_ok;
+static char     _discos[DISCOS][TAM_NOME + 1];
+static int      _ndiscos, _cu2, _pastas;
+static uint32_t _arq_todo[(TAM_SETOR + SETORES(BMP_MAX)) / 4 + 1];
+static uint32_t *const _arq = _arq_todo + TAM_SETOR / 4; // ver cart_arquivo_junto
+static int      _carga, _t_lista, _t_capa, _t_jogo; // quadros gastos para abrir o jogo
+static const char *_abrindo; // jogo cuja tela já pode aparecer durante a carga
+
+// Capa na lista: a pasta do jogo é lida em etapas quando a pessoa para em cima dele.
+#define CART_RAIZ   -1
+#define CART_OUTRO  -2
+static Item     _pasta[64];
+static int      _np, _cart_em = CART_RAIZ; // pasta aberta no cartucho; >= 0: a de _pasta
+static int      _capas = 1;
+
+// Capas na memória, em 15 bits: só as que estão perto do jogo selecionado. As dos
+// CAPASnn.DAT (feitos por capas.py) vêm em blocos de 17, em segundo plano; as
+// outras, das pastas, uma a uma. Quem fica longe dá lugar a quem está perto.
+#define SLOT_W      80
+#define SLOT_H      84
+#define SLOT_TAM    (7 * TAM_SETOR)
+#define SLOT_FIM    (SLOT_W * SLOT_H * 2) // onde fica a etiqueta: "CAPA", soma do nome, largura, altura
+#define SLOTS       72 // o que já foi visto continua aqui enquanto houver lugar
+#define BLOCO       17
+#define BLOCOS      3  // posições 0 a 50; sem CAPASnn.DAT, são avulsas também
+#define PERTO       10 // capas adiantadas para cada lado do selecionado
+#define LONGE       9999
+#define SEM_LEITURA -1
+#define SEM_CAPA    -2
+static uint32_t _slots[SLOTS][SLOT_TAM / 4];
+static uint8_t  _slot_w[SLOTS], _slot_h[SLOTS], _slot_menor[SLOTS]; // menor: capa reduzida para caber
+static int16_t  _slot_dono[SLOTS];
+static int16_t  _capa_de[MAX_ITENS]; // por id na raiz: posição, SEM_LEITURA ou SEM_CAPA
+static uint8_t  _ndiscos_de[MAX_ITENS]; // por id na raiz; 0 até a pasta ser lida
+static uint32_t _raiz_soma;
+static int      _capas_id = -1; // a pasta CAPAS, na raiz
+static int16_t  _capa_ind[MAX_ITENS]; // por id na raiz: lugar nos CAPASnn.DAT, ou -1
+static int16_t  _pos[MAX_ITENS];      // por id: linha na lista, ou -1
+static int      _capa_vram = -1, _avulsas; // primeira posição avulsa
+static int      _bloco_no[BLOCOS];    // bloco inteiro nas posições, ou -1
+static enum { INDICE_LER, INDICE_OK, INDICE_NAO } _indice;
+static int      _pac_n, _pac_lugar, _pac_bloco, _pac_prontas, _pac_erros;
+static Item     _raiz[MAX_ITENS];     // cópia da raiz enquanto uma pasta está aberta
+static int      _raiz_n;
+static int      _reler, _sd_fora; // avisos do segundo plano para a lista
+static uint16_t _px[CAPA_MAX * CAPA_MAX];
+static int      _capa_w, _capa_h;
+static CartInfo _info;
+static uint8_t  _id, _fs;
+static char     _aviso[64];
+
+static const char *extensao(const char *nome) {
+	const char *p = strrchr(nome, '.');
+	return p ? p + 1 : "";
+}
+
+static int eh_jogo(const Item *i) {
+	const char *e = extensao(i->nome);
+	return !i->pasta && (!strcasecmp(e, "BIN") || !strcasecmp(e, "ISO") || !strcasecmp(e, "IMG"));
+}
+
+static int oculto(const char *n) {
+	return n[0] == '.' || !strcasecmp(n, "System Volume Information") || !strncasecmp(n, "FOUND.", 6);
+}
+
+// BMP de 24 bits sem compressão, até 128x128 (as capas do menu original são 80x84).
+static int bmp_medir(const uint8_t *b, int tam, uint32_t *ini, int32_t *w, int32_t *h) {
+	if (tam < 54 || b[0] != 'B' || b[1] != 'M' || b[28] != 24 || b[30])
+		return -1;
+	memcpy(ini, b + 10, 4);
+	memcpy(w, b + 18, 4);
+	memcpy(h, b + 22, 4);
+	if (*w < 1 || *h < 1 || *w > CAPA_MAX || *h > CAPA_MAX)
+		return -2;
+	if (*ini > (uint32_t) tam || (uint32_t) (((*w * 3 + 3) & ~3) * *h) > (uint32_t) tam - *ini)
+		return -3;
+	return 0;
+}
+
+static int capa_decodificar(int tam) {
+	const uint8_t *b = (const uint8_t *) _arq;
+	uint16_t *px = _px;
+	uint32_t ini;
+	int32_t  w, h;
+	int      e = bmp_medir(b, tam, &ini, &w, &h);
+
+	_capa_w    = 0;
+	_capa_vram = -1;
+	if (e)
+		return e;
+	int passo = (w * 3 + 3) & ~3;
+	int lw = (w + 1) & ~1; // a transferência para a VRAM vai em palavras de 32 bits
+	for (int y = 0; y < h; y++) {
+		const uint8_t *s = b + ini + (h - 1 - y) * passo;
+		for (int x = 0; x < w; x++, s += 3)
+			px[y * lw + x] = 0x8000 | (s[0] >> 3) << 10 | (s[1] >> 3) << 5 | (s[2] >> 3);
+	}
+	RECT r;
+	setRECT(&r, CAPA_X, 0, lw, h);
+	DrawSync(0);
+	LoadImage(&r, (uint32_t *) px);
+	DrawSync(0);
+	_capa_w = w;
+	_capa_h = h;
+	return 0;
+}
+
+static int distancia(int id) {
+	int d;
+	if (id < 0 || _pos[id] < 0)
+		return LONGE;
+	d = _pos[id] - _sel;
+	return d < 0 ? -d : d;
+}
+
+static void slot_soltar(int s) {
+	int id = _slot_dono[s];
+	if (id >= 0 && _capa_de[id] == s)
+		_capa_de[id] = SEM_LEITURA;
+	_slot_dono[s] = -1;
+	if (_capa_vram == s)
+		_capa_vram = -1;
+}
+
+static int avulsa_mais_longe(void) {
+	int m = _avulsas, md = -1;
+	for (int s = _avulsas; s < SLOTS; s++) {
+		int d = _slot_dono[s] < 0 ? LONGE + 1 : distancia(_slot_dono[s]);
+		if (d > md) {
+			m  = s;
+			md = d;
+		}
+	}
+	return m;
+}
+
+// Converte o BMP lido em _arq e guarda, reduzindo o que passar de 80x84. Roda em
+// segundo plano: faz poucas linhas por vez e não toca na VRAM.
+static int capa_guardar(int id, int tam) {
+	const uint8_t *b = (const uint8_t *) _arq;
+	uint32_t ini;
+	int32_t  cw, ch;
+	int      e = bmp_medir(b, tam, &ini, &cw, &ch), w, h, lw, s;
+	static uint8_t coluna[SLOT_W];
+
+	if (e)
+		return e;
+	w  = cw > SLOT_W ? SLOT_W : cw;
+	h  = ch > SLOT_H ? SLOT_H : ch;
+	lw = (w + 1) & ~1;
+	for (int x = 0; x < w; x++)
+		coluna[x] = x * cw / w;
+	s = avulsa_mais_longe();
+	slot_soltar(s);
+	for (int y = 0; y < h; y++) {
+		const uint8_t *l = b + ini + (ch - 1 - y * ch / h) * ((cw * 3 + 3) & ~3);
+		uint16_t *d = (uint16_t *) _slots[s] + y * lw;
+		for (int x = 0; x < w; x++) {
+			const uint8_t *p = l + coluna[x] * 3;
+			d[x] = 0x8000 | (p[0] >> 3) << 10 | (p[1] >> 3) << 5 | (p[2] >> 3);
+		}
+		if (!(y & 3))
+			fundo_ceder();
+	}
+	_slot_w[s]     = w;
+	_slot_h[s]     = h;
+	_slot_menor[s] = w != cw || h != ch;
+	_slot_dono[s]  = id;
+	_capa_de[id]   = s;
+	return 0;
+}
+
+// Põe na VRAM uma capa que já está na memória.
+static void capa_usar(int s) {
+	RECT r;
+	if (_capa_vram == s)
+		return;
+	setRECT(&r, CAPA_X, 0, (_slot_w[s] + 1) & ~1, _slot_h[s]);
+	DrawSync(0);
+	LoadImage(&r, _slots[s]);
+	DrawSync(0);
+	_capa_w = _slot_w[s];
+	_capa_h = _slot_h[s];
+	_capa_vram = s;
+}
+
+// No meio de um espaço de 80x84; as maiores (até 128x128) são reduzidas.
+static int _brilho = 128; // 128 = cores normais
+
+static void capa_desenhar(int x, int y) {
+	int w = _capa_w > SLOT_W ? SLOT_W : _capa_w, h = _capa_h > SLOT_H ? SLOT_H : _capa_h;
+	if (!_capa_w)
+		return;
+	POLY_FT4 *p = (POLY_FT4 *) _p;
+	setPolyFT4(p);
+	setXYWH(p, x + (SLOT_W - w) / 2, y + (SLOT_H - h) / 2, w, h);
+	setUVWH(p, 0, 0, _capa_w, _capa_h);
+	setRGB0(p, _brilho, _brilho, _brilho);
+	p->tpage = getTPage(2, 0, CAPA_X, 0);
+	addPrim(&_ot[_q][C_CAPA], p);
+	_p += sizeof(POLY_FT4);
+}
+
+static void capa_moldura(int x, int y, const char *sem) {
+	if (!sem) {
+		capa_desenhar(x, y);
+		return;
+	}
+	janela(x, y, SLOT_W, SLOT_H);
+	texto_meio(x + SLOT_W / 2, y + 38, sem, CINZA);
+}
+
+// Papel de parede: WALLPAPER.BMP na raiz, 24 bits, 320x240 a 320x256.
+static int papel_decodificar(int tam) {
+	const uint8_t *b = (const uint8_t *) _papel;
+	static uint16_t px[LARG];
+	uint32_t ini;
+	int32_t  w, h;
+
+	if (tam < 54 || b[0] != 'B' || b[1] != 'M' || b[28] != 24 || b[30])
+		return -1;
+	memcpy(&ini, b + 10, 4);
+	memcpy(&w, b + 18, 4);
+	memcpy(&h, b + 22, 4);
+	if (w != LARG || h < ALT || h > 256)
+		return -2;
+	if (ini > (uint32_t) tam || (uint32_t) (LARG * 3 * h) > (uint32_t) tam - ini)
+		return -3;
+	for (int y = 0; y < ALT; y++) {
+		const uint8_t *s = b + ini + (h - 1 - y - (h - ALT) / 2) * LARG * 3;
+		RECT r;
+		for (int x = 0; x < LARG; x++, s += 3)
+			px[x] = 0x8000 | (s[0] >> 3) << 10 | (s[1] >> 3) << 5 | (s[2] >> 3);
+		setRECT(&r, PAPEL_X, y, LARG, 1);
+		DrawSync(0);
+		LoadImage(&r, (uint32_t *) px);
+		DrawSync(0);
+		fundo_ceder();
+	}
+	return 0;
+}
+
+static int raiz_abrir(void);
+
+static void papel_ler(void) {
+	int tam;
+	if (raiz_abrir())
+		return;
+	tam = cart_ler_arquivo("WALLPAPER.BMP", _papel, PAPEL_MAX);
+	if (fundo_cancelado() || _sd_fora)
+		return; // tenta de novo quando a lista voltar
+	_papel_ok = tam > 0 && !papel_decodificar(tam);
+	if (!_papel_ok) {
+		_tem_papel = 0;
+		strcpy(_aviso, "WALLPAPER.BMP: use 320x240, 24 bits");
+	}
+}
+
+static int papel_na_tela(void) {
+	return _op.papel && _papel_ok;
+}
+
+static void papel_desenhar(void) {
+	if (!papel_na_tela())
+		return; // a tela já vem limpa com a cor do fundo
+	for (int i = 0; i < 2; i++) { // uma textura de 15 bits alcança 256 pontos
+		SPRT *s = (SPRT *) _p;
+		setSprt(s);
+		setXY0(s, i * 256, 0);
+		setUV0(s, 0, 0);
+		setWH(s, i ? LARG - 256 : 256, ALT);
+		setRGB0(s, 28, 28, 28); // escurecido, para o texto continuar legível
+		addPrim(&_ot[_q][C_FUNDO], s);
+		_p += sizeof(SPRT);
+		DR_TPAGE *t = (DR_TPAGE *) _p;
+		setDrawTPage(t, 0, 0, getTPage(2, 0, PAPEL_X + i * 256, 0));
+		addPrim(&_ot[_q][C_FUNDO], t);
+		_p += sizeof(DR_TPAGE);
+	}
+}
+
+/* Lista */
+
+static void lista_demo(void) {
+	_n = 40;
+	for (int i = 0; i < _n; i++) {
+		sprintf(_itens[i].nome, "Jogo de exemplo %d", i + 1);
+		_itens[i].pasta = 1;
+		_itens[i].id    = i;
+	}
+}
+
+static int menor(int x, int y) {
+	const Item *a = &_itens[x], *b = &_itens[y];
+	int d;
+	if (a->pasta != b->pasta)
+		return a->pasta > b->pasta;
+	if (_op.az && (d = strcasecmp(a->nome, b->nome)))
+		return d < 0;
+	return x < y;
+}
+
+static int contem(const char *nome, const char *parte) {
+	int n = strlen(parte);
+	for (; *nome; nome++)
+		if (!strncasecmp(nome, parte, n))
+			return 1;
+	return !n;
+}
+
+static void lista_filtrar(void) {
+	_nv = 0;
+	for (int i = 0; i < _no; i++)
+		if (contem(_itens[_ord[i]].nome, _busca))
+			_vis[_nv++] = _ord[i];
+	for (int i = 0; i < MAX_ITENS; i++)
+		_pos[i] = -1;
+	for (int i = 0; i < _nv; i++)
+		_pos[_vis[i]] = i;
+	_sel = _topo = 0;
+}
+
+// Escolhe o que interessa e ordena índices; o id do cartucho fica no item.
+// A pasta dos arquivos de capas.py não é um jogo
+static int eh_capas(const Item *it) {
+	return it->pasta && !strcasecmp(it->nome, "CAPAS");
+}
+
+static void lista_arrumar(void) {
+	_no = 0;
+	for (int i = 0; i < _n; i++)
+		if (_itens[i].nome[0] && !oculto(_itens[i].nome) && !(_na_raiz && eh_capas(&_itens[i])) && (_itens[i].pasta || eh_jogo(&_itens[i])))
+			_ord[_no++] = i;
+	for (int salto = _no / 2; salto; salto /= 2)
+		for (int i = salto; i < _no; i++) {
+			int t = _ord[i], j = i;
+			for (; j >= salto && menor(t, _ord[j - salto]); j -= salto)
+				_ord[j] = _ord[j - salto];
+			_ord[j] = t;
+		}
+	lista_filtrar();
+}
+
+// Só letras e números, para acentos não atrapalharem. Igual a soma() de capas.py.
+static uint32_t nome_soma(const char *n) {
+	uint32_t h = 2166136261u;
+	for (; *n; n++) {
+		int c = minusc((uint8_t) *n);
+		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+			h = (h ^ c) * 16777619u;
+	}
+	return h;
+}
+
+// As capas guardadas valem enquanto a raiz for a mesma.
+static void capas_conferir(void) {
+	uint32_t s = _n;
+	for (int i = 0; i < _n; i++)
+		for (const char *p = _itens[i].nome; *p; p++)
+			s = s * 33 + (uint8_t) *p;
+	if (s == _raiz_soma)
+		return;
+	_raiz_soma = s;
+	_avulsas = _pac_erros = 0;
+	_capa_vram = -1;
+	_indice = INDICE_NAO;
+	_capas_id = -1;
+	for (int i = 0; i < MAX_ITENS; i++) {
+		_capa_de[i]  = SEM_LEITURA;
+		_capa_ind[i] = -1;
+		_ndiscos_de[i] = 0;
+	}
+	for (int i = 0; i < BLOCOS; i++)
+		_bloco_no[i] = -1;
+	for (int i = 0; i < SLOTS; i++)
+		_slot_dono[i] = -1;
+	for (int i = 0; i < _n; i++)
+		if (cart_em_sequencia() && eh_capas(&_itens[i])) {
+			_capas_id = _itens[i].id;
+			_indice   = INDICE_LER;
+		}
+}
+
+static int lista_raiz(void) {
+	_na_raiz = 1;
+	fundo_parar();
+	_reler   = 0;
+	_cart_em = CART_RAIZ;
+	if (_demo) {
+		lista_demo();
+		lista_arrumar();
+		return 0;
+	}
+	cart_disco(0);
+	cart_selecionar(ID_RAIZ);
+	_n = cart_listar(_itens, MAX_ITENS);
+	if (_n < 0) {
+		sprintf(_aviso, "Erro %d ao ler a lista", _n);
+		_n = 0;
+		lista_arrumar();
+		return -1;
+	}
+	capas_conferir();
+	_tem_papel = 0;
+	for (int i = 0; i < _n; i++)
+		_tem_papel |= !strcasecmp(_itens[i].nome, "WALLPAPER.BMP");
+	lista_arrumar();
+	_pastas = 0;
+	for (int i = 0; i < _no; i++)
+		_pastas += _itens[_ord[i]].pasta;
+	return 0;
+}
+
+static int cartao_fora(void);
+static int _raiz_com_disco;
+
+// Leva o cartucho de volta à raiz sem reler a lista inteira. Diferente de 0 se
+// não deu; quando o conteúdo mudou, pede para a lista ser relida (_reler).
+static int raiz_abrir(void) {
+	if (_demo || _cart_em == CART_RAIZ)
+		return 0;
+	// saindo de uma pasta, só a seleção basta; depois de um jogo, ou se ela não
+	// bastar, vai com o 0x40(0) antes, como no menu original
+	for (int com_disco = _cart_em == CART_OUTRO || _raiz_com_disco; com_disco < 2; com_disco++) {
+		_cart_em = CART_OUTRO;
+		if (com_disco)
+			cart_disco(0);
+		cart_selecionar(ID_RAIZ);
+		if (!cart_conferir(_itens, _n)) {
+			_cart_em = CART_RAIZ;
+			return 0;
+		}
+		if (fundo_cancelado())
+			return -1;
+		if (!com_disco)
+			_raiz_com_disco = 1;
+	}
+	if (!fundo_cancelado()) {
+		if (cartao_fora())
+			_sd_fora = 1;
+		else
+			_reler = 1;
+	}
+	return -1;
+}
+
+static void lista_reler(void) {
+	_busca[0] = 0;
+	if (!lista_raiz())
+		strcpy(_aviso, "A lista foi relida");
+}
+
+// O mesmo, fora do segundo plano. Devolve 1 se quem chamou deve desistir.
+static int raiz_garantir(void) {
+	if (!raiz_abrir())
+		return 0;
+	lista_reler();
+	return 1;
+}
+
+// Volta à raiz no ponto em que o usuário estava.
+static void lista_voltar(void) {
+	fundo_parar();
+	if (_raiz_n > 0) { // a cópia evita reler a lista toda; raiz_garantir confere
+		_n = _raiz_n;
+		memcpy(_itens, _raiz, _n * sizeof(Item));
+		_na_raiz = 1;
+		_cart_em = CART_OUTRO;
+		lista_arrumar();
+		raiz_garantir();
+	} else {
+		lista_raiz();
+	}
+	for (int i = 0; i < _nv; i++)
+		if (_itens[_vis[i]].id == _raiz_id) {
+			_sel  = i;
+			_topo = i > _raiz_linha ? i - _raiz_linha : 0;
+		}
+}
+
+/* Capa na lista */
+
+typedef struct {
+	const char *bmp;
+	int jogos, pastas, lst, cu2;
+} Resumo;
+
+static Resumo resumir(const Item *it, int n) {
+	Resumo r = { 0 };
+	for (; n > 0; n--, it++) {
+		const char *e = extensao(it->nome);
+		if (!r.bmp && !it->pasta && !strcasecmp(e, "BMP"))
+			r.bmp = it->nome;
+		r.cu2    |= !it->pasta && !strcasecmp(e, "CU2");
+		r.lst    |= !strcasecmp(it->nome, "MULTIDISC.LST");
+		r.jogos  += eh_jogo(it);
+		r.pastas += it->pasta && !oculto(it->nome);
+	}
+	return r;
+}
+
+static int capas_na_lista(void) {
+	return _capas && _na_raiz && !_demo;
+}
+
+/* Leituras em segundo plano. Aqui nada pode mexer em _itens nem na lista. */
+
+static void capas_recebidas(int prontas) {
+	for (; _pac_prontas < prontas; _pac_prontas++) {
+		int s = _pac_lugar * BLOCO + _pac_prontas, ind = _pac_bloco * BLOCO + _pac_prontas, i;
+		const uint8_t *e = (const uint8_t *) _slots[s] + SLOT_FIM;
+		uint32_t soma;
+		memcpy(&soma, e + 4, 4);
+		for (i = 0; i < _n && _capa_ind[i] != ind; i++)
+			;
+		if (i == _n)
+			continue; // capa de um jogo que não está mais no cartão
+		if (memcmp(e, "CAPA", 4) || !e[8] || e[8] > SLOT_W || !e[9] || e[9] > SLOT_H || nome_soma(_itens[i].nome) != soma) {
+			_capa_ind[i] = -1; // não confere com o índice: esta vem da pasta
+			continue;
+		}
+		_slot_w[s] = e[8];
+		_slot_h[s] = e[9];
+		_slot_menor[s] = 0;
+		_slot_dono[s]  = i;
+		_capa_de[i]    = s;
+	}
+}
+
+// Entra na pasta CAPAS. Diferente de 0 se não deu; se o motivo é a pasta, as
+// capas passam a vir das pastas dos jogos.
+static int capas_abrir(void) {
+	int n;
+	if (_cart_em == _capas_id)
+		return 0;
+	if (raiz_abrir())
+		return -1;
+	_cart_em = CART_OUTRO;
+	_np = 0;
+	cart_selecionar(_capas_id);
+	n = cart_listar(_pasta, sizeof(_pasta) / sizeof(_pasta[0]));
+	if (fundo_cancelado())
+		return -1;
+	if (n > 0) {
+		_np = n;
+		_cart_em = _capas_id;
+		return 0;
+	}
+	if (!(_sd_fora = cartao_fora())) {
+		_indice = INDICE_NAO;
+		for (int i = 0; i < _n; i++)
+			_capa_ind[i] = -1;
+	}
+	return -1;
+}
+
+// CAPAS/CAPAS00.DAT: "PSIOCAPA", quantidade e a soma do nome de cada pasta, na ordem
+// em que as capas estão em CAPAS01.DAT em diante.
+static void indice_ler(void) {
+	uint32_t *d = _arq;
+	int tam, n;
+
+	if (capas_abrir())
+		return;
+	tam = cart_ler_arquivo("CAPAS00.DAT", d, BMP_MAX);
+	if (fundo_cancelado())
+		return;
+	_indice = INDICE_NAO;
+	if (tam < 12 || memcmp(d, "PSIOCAPA", 8))
+		return;
+	n = d[2];
+	if (n < 1 || n > MAX_ITENS || 12 + n * 4 > tam)
+		return;
+	for (int i = 0; i < _n; i++) {
+		uint32_t soma;
+		if (!_itens[i].pasta)
+			continue;
+		soma = nome_soma(_itens[i].nome);
+		if (!(i & 3) && fundo_ceder()) { // recomeça na próxima vez
+			_indice = INDICE_LER;
+			return;
+		}
+		for (int k = 0; k < n; k++)
+			if (d[3 + k] == soma) {
+				_capa_ind[i] = k;
+				d[3 + k] = 0; // outro nome com a mesma soma: a capa dele vem da pasta
+				break;
+			}
+	}
+	_indice  = INDICE_OK;
+	_avulsas = BLOCO * BLOCOS;
+	for (int s = 0; s < SLOTS; s++)
+		slot_soltar(s);
+}
+
+static int bloco_distancia(int lugar) {
+	int m = LONGE;
+	if (_bloco_no[lugar] < 0)
+		return LONGE + 1;
+	for (int i = 0; i < BLOCO; i++) {
+		int d = distancia(_slot_dono[lugar * BLOCO + i]);
+		m = d < m ? d : m;
+	}
+	return m;
+}
+
+// O item sem capa na memória mais perto do selecionado; "bloco": 1 = dos que
+// estão nos CAPASnn.DAT, 0 = dos que só estão nas pastas.
+static const Item *sem_capa_perto(int bloco, int ate) {
+	for (int d = 0; d <= ate; d++)
+		for (int lado = 1; lado >= -1; lado -= 2) {
+			int k = _sel + d * lado;
+			if (k < 0 || k >= _nv)
+				continue;
+			const Item *it = &_itens[_vis[k]];
+			if (it->pasta && _capa_de[it->id] == SEM_LEITURA && (_capa_ind[it->id] >= 0) == bloco)
+				return it;
+		}
+	return 0;
+}
+
+// O bloco que está chegando ainda interessa? (a pessoa pode ter ido para longe)
+static int bloco_perto(void) {
+	for (int d = -2 * PERTO; d <= 2 * PERTO; d++) {
+		int k = _sel + d;
+		if (k >= 0 && k < _nv && _capa_ind[_vis[k]] >= 0 && _capa_ind[_vis[k]] / BLOCO == _pac_bloco)
+			return 1;
+	}
+	return 0;
+}
+
+// Traz o bloco que faz falta; 0 se não há nenhum.
+static int bloco_buscar(void) {
+	const Item *it = sem_capa_perto(1, PERTO);
+	char nome[16];
+	int  tam, lugar = 0, ld = -1, r, agora;
+
+	if (!it)
+		return 0;
+	for (int i = 0; i < BLOCOS; i++) {
+		int d = bloco_distancia(i);
+		if (d > ld) {
+			lugar = i;
+			ld    = d;
+		}
+	}
+	if (ld <= distancia(it->id))
+		return 0; // tudo o que está na memória está mais perto
+	if (capas_abrir())
+		return 1;
+	_pac_bloco = _capa_ind[it->id] / BLOCO;
+	sprintf(nome, "CAPAS%02d.DAT", _pac_bloco + 1);
+	tam = cart_arquivo_abrir(nome);
+	if (fundo_cancelado())
+		return 1;
+	_pac_n = tam > 0 ? tam / SLOT_TAM : 0;
+	if (_pac_n > BLOCO)
+		_pac_n = BLOCO;
+	if (_pac_n <= _capa_ind[it->id] % BLOCO) { // o arquivo falta ou está cortado
+		_capa_ind[it->id] = -1;
+		return 1;
+	}
+	_pac_lugar   = lugar;
+	_pac_prontas = 0;
+	_bloco_no[lugar] = -1;
+	for (int i = 0; i < BLOCO; i++)
+		slot_soltar(lugar * BLOCO + i);
+	cd_iniciar(3, _pac_n * 7, _slots[lugar * BLOCO]);
+	agora = VSync(-1);
+	while ((r = cd_andamento()) > 0) {
+		int fim = fundo_ceder();
+		if (VSync(-1) != agora) {
+			agora = VSync(-1);
+			capas_recebidas(_pac_n - (r + 6) / 7);
+			fim |= !bloco_perto();
+		}
+		if (fim) {
+			cd_parar();
+			return 1;
+		}
+	}
+	if (!r) {
+		capas_recebidas(_pac_n);
+		_bloco_no[lugar] = _pac_bloco;
+		// quem devia estar neste bloco e não veio não volta a pedi-lo
+		for (int i = 0; i < _n; i++)
+			if (_capa_ind[i] >= 0 && _capa_ind[i] / BLOCO == _pac_bloco && _capa_de[i] == SEM_LEITURA)
+				_capa_ind[i] = -1;
+		_pac_erros = 0;
+	} else if (++_pac_erros == 3) { // desiste deste; as capas vêm das pastas
+		_pac_erros = 0;
+		for (int i = 0; i < _n; i++)
+			if (_capa_ind[i] >= 0 && _capa_ind[i] / BLOCO == _pac_bloco)
+				_capa_ind[i] = -1;
+	}
+	return 1;
+}
+
+// A pessoa foi para outro jogo, que ainda está sem capa: ele vem primeiro.
+static int largar(int id) {
+	const Item *it;
+	if (fundo_ceder())
+		return 1;
+	if (!_nv)
+		return 0;
+	it = &_itens[_vis[_sel]];
+	return it->id != id && it->pasta && _capa_de[it->id] == SEM_LEITURA;
+}
+
+// Uma capa lida da pasta: a do jogo selecionado ou a de um vizinho. Sem capas a
+// buscar, deixa lida a pasta do selecionado, para ele abrir mais rápido.
+static int previa_buscar(void) {
+	static int falhou = -1;
+	const Item *it = &_itens[_vis[_sel]];
+	Resumo r;
+	int tam, id;
+
+	if (!it->pasta || _capa_de[it->id] != SEM_LEITURA) {
+		const Item *v = sem_capa_perto(0, PERTO);
+		if (_parado < 4)
+			return 0;
+		if (v && distancia(_slot_dono[avulsa_mais_longe()]) > distancia(v->id))
+			it = v;
+		else if (!it->pasta || _cart_em == it->id || falhou == it->id)
+			return 0;
+	}
+	id = it->id;
+	int inicio = VSync(-1);
+	if (_cart_em != id) {
+		if (raiz_abrir() || largar(id))
+			return 1;
+		_cart_em = CART_OUTRO;
+		_np = 0;
+		cart_selecionar(id);
+		tam = cart_listar(_pasta, sizeof(_pasta) / sizeof(_pasta[0]));
+		if (fundo_cancelado())
+			return 1;
+		if (tam <= 0) {
+			falhou = id;
+			if (_capa_de[id] == SEM_LEITURA && !(_sd_fora = cartao_fora()))
+				_capa_de[id] = SEM_CAPA;
+			return 1;
+		}
+		_np = tam;
+		_cart_em = id;
+		r = resumir(_pasta, _np);
+		_ndiscos_de[id] = r.lst || r.jogos == 1 ? r.jogos : 0;
+	}
+	if (_capa_de[id] != SEM_LEITURA || largar(id))
+		return 1;
+	r   = resumir(_pasta, _np);
+	tam = r.jogos && r.bmp ? cart_arquivo_junto(r.bmp, _arq, BMP_MAX) : 0;
+	if (fundo_cancelado() || (tam < 0 && (_sd_fora = cartao_fora())))
+		return 1;
+	if (tam <= 0 || capa_guardar(id, tam)) {
+		_capa_de[id] = SEM_CAPA;
+	} else {
+		_capas_lidas++;
+		_capas_quadros += VSync(-1) - inicio;
+	}
+	return 1;
+}
+
+static void tarefa_da_lista(void) {
+	static int conferido;
+
+	_fundo_fez = 1;
+	if (_demo || _sd_fora || _reler) {
+		_fundo_fez = 0;
+		return;
+	}
+	if (VSync(-1) - conferido > 40) {
+		conferido = VSync(-1);
+		_sd_fora  = cartao_fora();
+		return;
+	}
+	if (_na_raiz) {
+		const Item *it = _nv ? &_itens[_vis[_sel]] : 0;
+		int falta = _capas && it && it->pasta && _capa_de[it->id] == SEM_LEITURA;
+		// a capa do selecionado vem antes do papel de parede
+		if (_op.papel && _tem_papel && !_papel_ok && !falta) {
+			papel_ler();
+			return;
+		}
+		if (_capas && _nv) {
+			if (_indice == INDICE_LER) {
+				indice_ler();
+				return;
+			}
+			if (_indice == INDICE_OK && bloco_buscar())
+				return;
+			// com a lista correndo, uma a uma não daria tempo
+			if (_rep < 12 && previa_buscar())
+				return;
+		}
+	}
+	_fundo_fez = 0;
+}
+
+static void previa_desenhar(void) {
+	const Item *it = &_itens[_vis[_sel]];
+	char nome[64], l[64];
+	const char *n = nome, *regiao = nome_limpo(nome, it->nome);
+	int  tem = it->pasta && _capa_de[it->id] >= 0, y = LISTA_Y + 94, linhas = 0;
+
+	if (tem) {
+		capa_usar(_capa_de[it->id]);
+		if (!_t_primeira)
+			_t_primeira = VSync(-1);
+	}
+	capa_moldura(222, LISTA_Y + 1, tem ? 0 : it->pasta && _capa_de[it->id] == SEM_LEITURA ? "..." : "Sem capa");
+	for (; linhas < 4 && *n; linhas++) { // nome inteiro, quebrado entre palavras
+		int k = 0, corte = 0;
+		while (*n == ' ')
+			n++;
+		if (linhas == 3) {
+			nome_caber(l, n, 84, NEGRITA);
+			k = strlen(n);
+		} else {
+			for (; n[k] && k < 62; k++) {
+				l[k] = n[k];
+				l[k + 1] = 0;
+				if (largura_de(NEGRITA, l) > 84)
+					break;
+				if (n[k] == ' ')
+					corte = k;
+			}
+			if (n[k] && corte)
+				k = corte;
+			l[k] = 0;
+		}
+		escrever(NEGRITA, 222, y, l, BRANCO);
+		y += 12;
+		n += k;
+	}
+	y += 5;
+	if (regiao) {
+		miudo(222, y, regiao, CINZA);
+		y += 11;
+	}
+	if (_ndiscos_de[it->id] && it->pasta && y < 196) {
+		sprintf(l, _ndiscos_de[it->id] > 1 ? "%d discos" : "%d disco", _ndiscos_de[it->id]);
+		miudo(222, y, l, CINZA);
+	}
+}
+
+/* Leitura da imagem do jogo selecionado */
+
+char     _exe[64];
+uint32_t _pilha;
+char     _regiao; // 'A', 'E', 'I' ou 0
+
+// Quase sempre o diretório e o SYSTEM.CNF ficam logo depois do setor 16: lê o
+// trecho de uma vez e só volta ao cartão para o que estiver fora dele.
+#define TRECHO 8
+static uint32_t _trecho[TAM_SETOR * TRECHO / 4];
+
+static int jogo_setor(uint32_t lba, uint8_t *b) {
+	if (lba - 16 < TRECHO) {
+		memcpy(b, (uint8_t *) _trecho + (lba - 16) * TAM_SETOR, TAM_SETOR);
+		return 0;
+	}
+	return cart_ler_setor(lba, b);
+}
+
+__attribute__((noinline)) int jogo_examinar(void) {
+	static uint32_t bufw[TAM_SETOR / 4 + 1];
+	uint8_t *b = (uint8_t *) bufw;
+	uint32_t dir, tam, lba = 0, cnf = 0;
+
+	strcpy(_exe, "cdrom:\\PSX.EXE;1");
+	_pilha  = 0x801fff00;
+	_regiao = 0;
+
+	if (cart_ler_setores(16, TRECHO, _trecho))
+		return -1;
+	jogo_setor(16, b);
+	if (memcmp(b + 1, "CD001", 5))
+		return -2;
+	if (!memcmp(b + 190, "PSIO_MS", 7))
+		return -3; // o cartucho continua mostrando o menu, não o jogo
+	memcpy(&dir, b + 156 + 2, 4);
+	memcpy(&tam, b + 156 + 10, 4);
+
+	if (cart_ler_setor(4, b))
+		return -1;
+	if (b[0x3c] == 'A' || b[0x3c] == 'E' || b[0x3c] == 'I')
+		_regiao = b[0x3c];
+
+	for (uint32_t s = 0; s < (tam + 2047) / 2048 && s < 16 && !lba; s++) {
+		if (jogo_setor(dir + s, b))
+			return -1;
+		for (int o = 0; o < 2048 && b[o]; o += b[o]) {
+			if (o + 33 + b[o + 32] > 2048)
+				break;
+			if (b[o + 32] == 12 && !strncasecmp((char *) b + o + 33, "SYSTEM.CNF;1", 12)) {
+				memcpy(&lba, b + o + 2, 4);
+				memcpy(&cnf, b + o + 10, 4);
+			}
+		}
+	}
+	if (!lba)
+		return 0; // sem SYSTEM.CNF: vale o padrão PSX.EXE
+	if (jogo_setor(lba, b))
+		return -1;
+	b[cnf < 2048 ? cnf : 2048] = 0;
+
+	for (char *l = (char *) b; *l;) {
+		char chave[8], *d;
+		int  k = 0;
+		while (*l == ' ' || *l == '\t' || *l == '\r' || *l == '\n')
+			l++;
+		while (*l && *l != '=' && *l != '\r' && *l != '\n') {
+			if (*l != ' ' && *l != '\t' && k < 7)
+				chave[k++] = *l;
+			l++;
+		}
+		chave[k] = 0;
+		if (*l == '=') {
+			l++;
+			while (*l == ' ' || *l == '\t')
+				l++;
+			if (!strcasecmp(chave, "BOOT")) {
+				// como o original, corta em ';' e deixa o nome em maiúsculas
+				d = _exe;
+				while (*l && *l != ';' && *l != '\r' && *l != '\n' && *l != ' ' && *l != '\t' && d < _exe + 62)
+					*d++ = *l++;
+				*d = 0;
+				d = strchr(_exe, ':');
+				for (d = d ? d + 1 : _exe; *d; d++)
+					if (*d >= 'a' && *d <= 'z')
+						*d -= 32;
+			} else if (!strcasecmp(chave, "STACK")) {
+				uint32_t v = 0;
+				if (l[0] == '0' && (l[1] == 'x' || l[1] == 'X'))
+					l += 2;
+				for (;; l++) {
+					int c = *l | 32;
+					if (*l >= '0' && *l <= '9')
+						v = v << 4 | (*l - '0');
+					else if (c >= 'a' && c <= 'f')
+						v = v << 4 | (c - 'a' + 10);
+					else
+						break;
+				}
+				if (v)
+					_pilha = v;
+			}
+		}
+		while (*l && *l != '\r' && *l != '\n')
+			l++;
+	}
+	return 0;
+}
+
+// Letra da região no texto de versão da BIOS: "System ROM Version 4.5 05/25/00 A".
+static char regiao_do_console(void) {
+	char c = *(const char *) 0xbfc7ff52;
+	return c == 'A' || c == 'E' ? c : c == 'J' ? 'I' : 0;
+}
+
+static const char *regiao_nome(char r) {
+	return r == 'A' ? "América" : r == 'E' ? "Europa" : r == 'I' ? "Japão" : 0;
+}
+
+// A abertura da Sony só com jogo da região do console: nos outros a BIOS pode recusar o disco
+// e parar na tela do Memory Card (visto num console japonês, V3.0). Esses vão pelo fastboot.
+static int abertura_da_sony(void) {
+	return !_op.fastboot && _regiao && _regiao == regiao_do_console();
+}
+
+// Mesma sequência do menu original. Não volta.
+static void jogo_iniciar(int midboot) {
+	int abertura = midboot && abertura_da_sony();
+	char sce[8] = "SCE?";
+	char reg = _op.regiao < 3 ? "AEI"[_op.regiao] : _regiao;
+
+	som_parar();
+	controle_parar();
+	if (abertura)
+		reg = _regiao;
+	sce[3] = reg;
+	if (abertura && cart_em_sequencia()) {
+		cart_preparar_abertura(reg ? sce : "");
+	} else {
+		cart_regiao(reg ? sce : "");
+		cart_cmd33(1);
+		VSync(7);
+		cart_modo_menu(0);
+		cart_cmd86(1);
+	}
+	VSync(0x46);
+
+	strcpy((char *) 0x8000b8b0, _exe);
+	EnterCriticalSection();
+	FlushCache();
+	memset((void *) 0x1f800000, 0, 0x400);
+	ExitCriticalSection();
+
+	if (midboot) {
+		cart_midboot(abertura, _dsp);
+		StopCallback();
+		cart_cmd91();
+		// o cartucho reinicia o console aqui; se não reiniciar, segue pelo LoadExec
+	}
+	SetDispMask(0);
+	StopCallback();
+	_96_init();
+	EnterCriticalSection();
+	LoadExec(_exe, (int) _pilha, 0);
+	for (;;)
+		;
+}
+
+// Sai do PSIO e salta para a BIOS: a tela inicial do console, com o cartão de memória.
+// É o "Go to the PlayStation BIOS" do menu original.
+static void sair_para_bios(void) {
+	som_parar();
+	controle_parar();
+	VSync(10);
+	if (!_demo)
+		cart_tela_ps1();
+	SetDispMask(0);
+	StopCallback();
+	EnterCriticalSection();
+	((void (*)(void)) 0xbfc00000)();
+}
+
+/* Telas */
+
+// O que cada botão faz.
+static void rodape(const char *a) {
+	char l[96];
+	int i = 0;
+	bloco(C_JANELA, 0, 205, LARG, ALT - 205, 20, 26, 38);
+	for (; a[i] && i < 95; i++) // com BOLA confirmando, os dois trocam de papel
+		l[i] = !_op.japones ? a[i] : a[i] == *B_XIS ? *B_BOLA : a[i] == *B_BOLA ? *B_XIS : a[i];
+	l[i] = 0;
+	miudo(16, 215, l, BRANCO);
+}
+
+static int tem_libcrypt(void) {
+	static const char *const serie[] = { "SCED", "SCES", "SLED", "SLES" };
+	const char *p = _exe;
+	uint32_t n = 0;
+	int s;
+	for (const char *q = _exe; *q; q++)
+		if (*q == ':' || *q == '\\')
+			p = q + 1;
+	for (s = 0; s < 4 && strncmp(p, serie[s], 4); s++)
+		;
+	if (s == 4)
+		return 0;
+	for (p += 4; *p && *p != ';'; p++)
+		if (*p >= '0' && *p <= '9')
+			n = n * 10 + *p - '0';
+	n += s * 100000;
+	for (unsigned i = 0; i < sizeof(_libcrypt) / sizeof(_libcrypt[0]); i++)
+		if (_libcrypt[i] == n)
+			return 1;
+	return 0;
+}
+
+// Jogos que conferem a BIOS e só funcionam em console PAL com correção.
+static int precisa_patch(void) {
+	return *(const char *) 0xbfc7ff52 == 'E' &&
+		(contem(_exe, "SLUS_009.40") || contem(_exe, "SLPS_028.86") || contem(_exe, "SCUS_945.68"));
+}
+
+// SD retirado: mesma detecção do original (o cartucho imita a tampa aberta).
+static int cartao_fora(void) {
+	uint8_t st[16];
+	int     quando;
+	if (_demo)
+		return 0;
+	for (int i = 0; i < 2; i++) { // duas vezes: um sinal passageiro não conta
+		st[0] = 0;
+		CdControl(CD_NOP, 0, st);
+		if (!(st[0] & CD_TAMPA))
+			return 0;
+		quando = VSync(-1) + 2;
+		while (VSync(-1) < quando)
+			fundo_ceder();
+	}
+	return 1;
+}
+
+static void tela_sem_cartao(void) {
+	do {
+		botoes();
+		papel_desenhar();
+		janela(44, 88, 232, 54);
+		texto_meio(160, 101, "Cartão SD retirado", AMARELO);
+		texto_meio(160, 119, "Coloque o mesmo cartão de volta.", BRANCO);
+		quadro();
+	} while (cartao_fora());
+	VSync(25);
+	_papel_ok = 0;
+	_raiz_soma = 0; // relê também as capas
+	_aviso[0] = 0;
+	lista_raiz();
+}
+
+// Tela antes do jogo: capa, nome e a barra da tela de carregamento, que enche ao som de
+// quatro notas. 0 = longa, com a capa surgindo aos poucos; 1 = curta; 2 = nada, só o fundo.
+static void animacao_inicio(const char *nome) {
+	const uint8_t *c = _rgb[_op.cor];
+	int  longa = _op.logo == 0, total = longa ? 156 : 60, cheia = total - 12, nota = cheia / 4;
+	int  y = _capa_w ? 142 : 92, f_nome = GRANDE;
+	char l[80];
+
+	nome_limpo(l, nome);
+	if (largura_de(GRANDE, l) > 288) {
+		f_nome = NEGRITA;
+		nome_caber(l, l, 288, NEGRITA);
+	}
+	for (int f = 0; f < total && _op.logo != 2; f++) {
+		int w = f >= cheia ? 180 : 180 * (f + 1) / cheia;
+		papel_desenhar();
+		_brilho = longa && f < 48 ? 8 + f * 120 / 48 : 128;
+		capa_desenhar(120, 44);
+		if (!longa || f >= 24)
+			escrever(f_nome, 160 - largura_de(f_nome, l) / 2, y, l, !longa || f >= 48 ? BRANCO : f >= 36 ? CLARO : CINZA);
+		caixa(70, y + 28, w, 4, c[0], c[1], c[2]);
+		caixa(70, y + 28, 180, 4, 28, 35, 51);
+		texto_meio(160, y + 42, "Iniciando...", CINZA);
+		if (f % nota == 0 && f / nota < 4) {
+			som_tocar(SOM_LOGO + f / nota);
+			if (_op.vibra && (longa || !f))
+				controle_vibrar(longa ? 5 : 14);
+		}
+		quadro();
+	}
+	_brilho = 128;
+	if (_op.logo == 2) { // limpa as duas telas
+		papel_desenhar();
+		quadro();
+		papel_desenhar();
+		quadro();
+	}
+	quadro();
+	DrawSync(0);
+}
+
+// O nome do jogo no lugar do título; os compridos vão na letra menor.
+static void jogo_titulo(const char *nome) {
+	char l[80];
+	nome_limpo(l, nome);
+	if (largura_de(GRANDE, l) <= 288) {
+		cabecalho(l, 0);
+		return;
+	}
+	cabecalho("", 0);
+	nome_caber(l, nome, 288, NEGRITA);
+	escrever(NEGRITA, 16, 18, l, BRANCO);
+}
+
+static void tela_jogo(const char *nome, int erro) {
+	char l[80];
+	int  disco = 0;
+	for (;;) {
+		uint16_t b = botoes();
+		int novo = disco;
+		jogo_titulo(nome);
+		capa_moldura(16, 44, _capa_w ? 0 : "Sem capa");
+		if (!erro) {
+			static const char *const rot[] = { "Região", "Trilha CU2", "LibCrypt", "Discos" };
+			for (int i = 0; i < 4; i++) {
+				texto_em(112, 48 + i * 15, rot[i], CINZA);
+				if (i == 3)
+					sprintf(l, "%d", _ndiscos ? _ndiscos : 1);
+				texto(190, 48 + i * 15, i == 0 ? (regiao_nome(_regiao) ? regiao_nome(_regiao) : "Desconhecida") :
+					i == 1 ? (_cu2 ? "Sim" : "Não") : i == 2 ? (tem_libcrypt() ? "Sim" : "Não") : l);
+			}
+			nome_caber(l, _exe, 192, MIUDA);
+			if (!_op.fastboot && !_op.direto && !_demo) {
+				texto_em(112, 108, "Abertura", CINZA);
+				texto(190, 108, abertura_da_sony() ? "Sony" : "Só a do menu");
+				miudo(112, 126, l, CINZA);
+			} else {
+				miudo(112, 117, l, CINZA);
+			}
+			if (precisa_patch())
+				texto_em(17, 190, "Em console PAL, precisa de patch", AMARELO);
+		}
+		if (_ndiscos) {
+			texto_em(17, 140, "Começar pelo disco", CLARO);
+			for (int i = 0; i < _ndiscos; i++) {
+				if (i == disco)
+					selecao(16 + i * 34, 153, 28);
+				else
+					janela(16 + i * 34, 153, 28, 15);
+				sprintf(l, "%d", i + 1);
+				escrever(NEGRITA, 27 + i * 34, 157, l, i == disco ? ESCURO : CLARO);
+			}
+			nome_caber(l, _discos[disco], 288, MIUDA);
+			miudo(17, 175, l, CINZA);
+			if (b & (PAD_UP | PAD_LEFT))
+				novo = disco ? disco - 1 : _ndiscos - 1;
+			if (b & (PAD_DOWN | PAD_RIGHT))
+				novo = disco + 1 < _ndiscos ? disco + 1 : 0;
+		}
+		if (novo != disco) {
+			disco = novo;
+			quadro();
+			if (!_demo) {
+				cart_disco(disco + 1);
+				erro = jogo_examinar();
+			}
+			continue;
+		}
+		if (erro) {
+			sprintf(l, "Não dá para iniciar: erro %d", erro);
+			texto_em(112, 48, l, AMARELO);
+			rodape(B_BOLA " Voltar");
+		} else {
+			if (_ndiscos)
+				miudo(17 + _ndiscos * 34, 157, B_ESQ_DIR " Trocar", CLARO);
+			rodape(_demo ? B_XIS " Iniciar demo   " B_BOLA " Voltar" : B_XIS " Iniciar   " B_BOLA " Voltar");
+			if (b & (PAD_CROSS | PAD_START)) {
+				animacao_inicio(nome);
+				jogo_iniciar(!_demo && !_op.direto);
+			}
+		}
+		if (b & (PAD_CIRCLE | PAD_TRIANGLE)) {
+			som_tocar(SOM_VOLTAR);
+			return;
+		}
+		quadro();
+	}
+}
+
+// Aviso de carga: a tela do jogo, assim que se sabe que é um jogo.
+static void quadro_carga(void) {
+	if (_abrindo) {
+		jogo_titulo(_abrindo);
+		capa_moldura(16, 44, _capa_w ? 0 : "...");
+		texto_em(112, 48, "Carregando...", CLARO);
+	} else {
+		papel_desenhar();
+		janela(100, 104, 120, 30);
+		texto_meio(160, 115, "Carregando...", BRANCO);
+	}
+	quadro();
+}
+
+// Mantém a tela por alguns quadros, para a vibração curta ser sentida.
+static void quadros_carregando(void) {
+	for (int i = 0; i < 4 && _op.vibra == 1 && controle_tem_motor(); i++)
+		quadro_carga();
+}
+
+static void carregando(void) {
+	for (int i = 0; i < 2; i++)
+		quadro_carga();
+	controle_soltar();
+}
+
+static void capa_demo(void) {
+	int lba, tam = cd_arquivo("DEMO.BMP;1", &lba);
+	_capa_w    = 0;
+	_capa_vram = -1;
+	if (tam > 0 && tam <= BMP_MAX && !cd_ler(lba, (tam + 2047) / 2048, _arq))
+		capa_decodificar(tam);
+}
+
+// MULTIDISC.LST: um nome de imagem por linha, até seis.
+static void discos_ler(void) {
+	static uint32_t buf[0x3000 / 4 + 1];
+	char *p = (char *) buf;
+	int t = cart_ler_arquivo("MULTIDISC.LST", buf, 0x3000);
+	if (t <= 0)
+		return;
+	p[t] = 0;
+	while (*p && _ndiscos < DISCOS) {
+		int k = 0;
+		for (; *p && *p != '\r' && *p != '\n'; p++)
+			if (k < TAM_NOME)
+				_discos[_ndiscos][k++] = *p;
+		_discos[_ndiscos][k] = 0;
+		if (k)
+			_ndiscos++;
+		while (*p == '\r' || *p == '\n')
+			p++;
+	}
+}
+
+// Com "rapido" (Start), o jogo inicia sem passar pela tela de detalhes.
+static void abrir(int rapido) {
+	static char nome[TAM_NOME + 1];
+	Resumo r;
+	int erro;
+
+	if (!_nv)
+		return;
+	fundo_parar();
+	const Item *it = &_itens[_vis[_sel]];
+	strcpy(nome, it->nome);
+	_aviso[0] = 0;
+	som_tocar(SOM_ABRIR);
+	vibrar(5);
+	if (_na_raiz) {
+		_raiz_id    = it->id;
+		_raiz_linha = _sel - _topo;
+	}
+	// a prévia da lista pode já ter lido a pasta e a capa
+	int id = it->id, lida = _na_raiz && it->pasta && _cart_em == id;
+	int slot = _na_raiz && it->pasta && !_demo ? _capa_de[id] : SEM_LEITURA;
+	int capa = slot == SEM_CAPA || (slot >= 0 && !_slot_menor[slot]);
+	if (slot >= 0)
+		capa_usar(slot);
+	else if (_na_raiz) {
+		_capa_w    = 0;
+		_capa_vram = -1;
+	}
+	r = resumir(_pasta, lida ? _np : 0);
+	_abrindo = slot >= 0 && (!lida || r.lst || (r.jogos == 1 && !r.pastas)) ? nome : 0;
+	quadros_carregando();
+	carregando();
+	_carga = VSync(-1);
+	_t_lista = _t_capa = _t_jogo = 0;
+	_ndiscos = 0;
+
+	if (_demo) {
+		capa_demo();
+		_regiao = 'A';
+		strcpy(_exe, "cdrom:\\DEMO.EXE");
+		tela_jogo(nome, 0);
+		return;
+	}
+	if (_na_raiz && !lida && raiz_garantir())
+		return;
+
+	if (it->pasta) {
+		_cart_em = CART_OUTRO;
+		if (_na_raiz) { // _itens deixa de ser a raiz
+			_raiz_n = _n;
+			memcpy(_raiz, _itens, _n * sizeof(Item));
+		}
+		if (lida) {
+			_n = _np;
+			memcpy(_itens, _pasta, _np * sizeof(Item));
+		} else {
+			cart_selecionar(id);
+			_n = cart_listar(_itens, MAX_ITENS);
+		}
+		if (_n < 0) {
+			int e = _n;
+			lista_voltar();
+			sprintf(_aviso, "Erro %d ao abrir a pasta", e);
+			som_tocar(SOM_ERRO);
+			return;
+		}
+		_t_lista = VSync(-1) - _carga;
+		r = resumir(_itens, _n);
+		_cu2 = r.cu2;
+		int direto = r.jogos && (r.lst || (r.jogos == 1 && !r.pastas));
+		if (!capa) {
+			if (slot < 0)
+				_capa_w = 0;
+			if (direto && slot < 0) { // mostra a tela do jogo já; a capa entra em seguida
+				_abrindo = nome;
+				quadro_carga();
+				quadro_carga();
+			}
+			if (r.jogos && r.bmp) {
+				int t = cart_ler_arquivo(r.bmp, _arq, BMP_MAX);
+				if (t > 0 && !capa_decodificar(t) && direto) {
+					quadro_carga();
+					quadro_carga();
+				}
+			}
+		}
+		if (r.jogos && r.lst)
+			discos_ler();
+		_t_capa = VSync(-1) - _carga - _t_lista;
+		_busca[0] = 0;
+		lista_arrumar();
+		_na_raiz = 0;
+		if (_ndiscos) {
+			cart_disco_abrir(1);
+			goto detalhes;
+		}
+		// um único jogo: abre direto; vários itens: mostra o conteúdo da pasta
+		if (r.jogos != 1 || r.pastas) {
+			_abrindo = 0;
+			if (!_nv)
+				strcpy(_aviso, "Pasta sem jogos");
+			return;
+		}
+		it = &_itens[_vis[0]];
+		id = it->id;
+	}
+	_cart_em = CART_OUTRO;
+	cart_selecionar(id);
+detalhes:
+	_abrindo = 0;
+	erro = jogo_examinar();
+	_carga  = VSync(-1) - _carga;
+	_t_jogo = _carga - _t_lista - _t_capa;
+	if (rapido && !erro) {
+		animacao_inicio(nome);
+		jogo_iniciar(!_op.direto);
+	}
+	tela_jogo(nome, erro);
+	carregando();
+	lista_voltar(); // selecionar um jogo sai da pasta; o original também volta à raiz
+}
+
+static uint32_t crc32(const uint8_t *d, uint32_t n) {
+	static uint32_t t[256];
+	uint32_t c = 0xffffffff;
+	for (uint32_t i = 0; i < 256; i++) {
+		uint32_t v = i;
+		for (int k = 0; k < 8; k++)
+			v = v >> 1 ^ (v & 1 ? 0xedb88320 : 0);
+		t[i] = v;
+	}
+	while (n--)
+		c = t[(c ^ *d++) & 0xff] ^ c >> 8;
+	return ~c;
+}
+
+static uint32_t _bios_crc;
+
+static const char *bios_nome(void) {
+	static const struct { uint32_t crc; const char *nome; } v[] = {
+		{ 0x3b601fc8, "V1.0 NTSC-J" },  { 0x3539def6, "V1.1 NTSC-J" },  { 0x55847d8c, "V2.0 NTSC-UC" },
+		{ 0x9bb87c4b, "V2.0 PAL" },     { 0xbc190209, "V2.1 NTSC-J" },  { 0xaff00f2f, "V2.1 NTSC-UC" },
+		{ 0x86c30531, "V2.1 PAL" },     { 0x24fc7e17, "V2.2 NTSC-J" },  { 0x37157331, "V2.2 NTSC-UC" },
+		{ 0x3cd5f586, "V2.2 CHINESE" }, { 0x1e26792f, "V2.2 PAL" },     { 0x446ec5b2, "V2.2 VCD" },
+		{ 0xdecb22f5, "V2.2 DBG" },     { 0xff3eeb8c, "V3.0 NTSC-J" },  { 0x8d8cb7e4, "V3.0 NTSC-UC" },
+		{ 0xd786f0b9, "V3.0 PAL" },     { 0xec541cd0, "V4.0 NTSC-J" },  { 0xb7c43dad, "V4.1 10 MILL" },
+		{ 0x502224b6, "V4.1 NTSC-UC" }, { 0x318178bf, "V4.1 PAL" },     { 0xf2af798b, "V4.3 NTSC-J" },
+		{ 0x6a0e22a0, "V4.4 NTSC-UC" }, { 0x0bad7ea9, "V4.4 PAL" },     { 0x171bdcec, "V4.5 NTSC-UC" },
+		{ 0x76b880e5, "V4.5 PAL" },
+	};
+	if (!_bios_crc)
+		_bios_crc = crc32((const uint8_t *) 0xbfc00000, 0x80000);
+	for (unsigned i = 0; i < sizeof(v) / sizeof(v[0]); i++)
+		if (v[i].crc == _bios_crc)
+			return v[i].nome;
+	return "DESCONHECIDA";
+}
+
+static int _gpu_tipo;
+
+// Mesmo teste do menu original: a GPU nova responde 2 à consulta 7.
+static void gpu_identificar(void) {
+	DrawSync(0);
+	GPU_GP1 = 0x10000007;
+	for (volatile int i = 0; i < 100; i++)
+		;
+	if ((GPU_GP0 & 0xffffff) == 2) {
+		_gpu_tipo = 1;
+		return;
+	}
+	GPU_GP0 = (GPU_GP1 & 0x3fff) | 0xe1001000;
+	for (volatile int i = 0; i < 100; i++)
+		;
+	_gpu_tipo = (GPU_GP1 & 0x1000) ? 0 : 2;
+}
+
+static void linha(int *y, const char *rotulo, const char *valor) {
+	texto_em(17, *y, rotulo, CINZA);
+	if (valor)
+		texto_em(130, *y, valor, CLARO);
+	*y += 13;
+}
+
+static void medidor(int y, int v) {
+	const uint8_t *c = _rgb[_op.cor];
+	caixa(164, y + 2, v * 140 / 100, 4, c[0], c[1], c[2]);
+	caixa(164, y + 2, 140, 4, 28, 35, 51);
+}
+
+static void tela_info(void) {
+	char l[64];
+	static const char *const fs[] = { "?", "FAT12", "FAT16", "FAT32", "EXFAT" };
+	const char *bios;
+
+	som_tocar(SOM_ABRIR);
+	carregando();
+	bios = bios_nome();
+	if (!_demo && !_fs)
+		_fs = cart_tipo_fs();
+	for (;;) {
+		uint16_t b = botoes();
+		const uint8_t *o = _info.opcoes;
+		int y = 44;
+		cabecalho("Sistema", 0);
+		linha(&y, "Versão do menu", NOME " " VERSAO " - " __DATE__);
+		sprintf(l, "%d de %d", _pastas, MAX_ITENS);
+		linha(&y, "Pastas", l);
+		sprintf(l, "%d.%d.%d", _info.arm >> 4, _info.arm & 15, _info.arm_build);
+		linha(&y, "Firmware ARM", l);
+		sprintf(l, "%s %02X/%02X/20%02X", _info.fpga, _info.data[0], _info.data[1], _info.data[2]);
+		linha(&y, "Firmware FPGA", l);
+		// só nosso: resume versões e console num número, para relatar problemas
+		sprintf(l, "%02X%02X%02X%X%X", _info.arm, _info.arm_build, _id, _fs & 15, _gpu_tipo);
+		linha(&y, "Cód. de diagnóstico", l);
+		nome_curto(l, _info.serial, 12);
+		linha(&y, "Serial do PSIO", l);
+		sprintf(l, "%s (%08X)", _info.crc_loader == 0x4659b24a ? "1.4" :
+			_info.crc_loader == 0xc471e187 ? "1.3" : "?", (unsigned) _info.crc_loader);
+		linha(&y, "System loader", l);
+		sprintf(l, "%s (%08X)", _info.crc_fastboot == 0x6feb7504 ? "3.0" :
+			_info.crc_fastboot == 0x9d860fa2 ? "2.0" : "?", (unsigned) _info.crc_fastboot);
+		linha(&y, "Fastboot", l);
+		sprintf(l, "%s (%08X)", bios, (unsigned) _bios_crc);
+		linha(&y, "BIOS do PSX", l);
+		linha(&y, "Sist. de arquivos", _fs < 5 ? fs[_fs] : fs[0]);
+		nome_curto(l, !memcmp(o, "PSX", 3) && o[0x1a] >= ' ' ? (const char *) o + 0x1a : "N/A", 19);
+		linha(&y, "Usuário", l);
+		rodape(B_BOLA " Voltar");
+		if (b & (PAD_CIRCLE | PAD_CROSS | PAD_TRIANGLE))
+			return;
+		quadro();
+	}
+}
+
+static void tela_diagnostico(void) {
+	extern uint8_t _end[];
+	static const char *const gpu[] = { "Desconhecida", "CXD8561Q/CXD9500Q", "CXD8514Q DP-VRAM" };
+	char l[64];
+	int livre = 0x801f8000 - (int) _end; // o topo da memória fica para a pilha
+
+	som_tocar(SOM_ABRIR);
+	for (;;) {
+		uint16_t b = botoes();
+		int y = 44, hz = _op.pal ? 50 : 60;
+		cabecalho("Diagnóstico", 0);
+		sprintf(l, "%d bytes (%d%%)", livre, livre / (0x200000 / 100));
+		linha(&y, "Memória livre", l);
+		sprintf(l, "%dx%d %s %s", LARG, ALT, _op.pal ? "PAL" : "NTSC", _op.progressivo ? "progressiva" : "entrelaçada");
+		linha(&y, "Resolução", l);
+		linha(&y, "GPU", gpu[_gpu_tipo]);
+		linha(&y, "Controle", controle_nome());
+		linha(&y, "Vibração", controle_tem_motor() ? "Sim" : "Não");
+		medidor(y, _cpu);
+		sprintf(l, "%d%%", _cpu);
+		linha(&y, "Carga da CPU", l);
+		medidor(y, _gpu);
+		sprintf(l, "%d%%", _gpu);
+		linha(&y, "Carga da GPU", l);
+		sprintf(l, "%d (maior: %d)", _perdidos, _maior_salto);
+		linha(&y, "Quadros perdidos", l);
+		int dl = _t_lista_pronta * 10 / hz, dp = _t_primeira * 10 / hz, dc = _carga * 10 / hz;
+		sprintf(l, "lista %d.%d s, capa %d.%d s", dl / 10, dl % 10, dp / 10, dp % 10);
+		linha(&y, "Tempo ao ligar", l);
+		sprintf(l, "%d, %d ms cada", _capas_lidas, _capas_lidas ? _capas_quadros * 1000 / hz / _capas_lidas : 0);
+		linha(&y, "Capas das pastas", l);
+		uint32_t total = cart_t_comandos + cart_t_leituras;
+		sprintf(l, "comandos %d%%, leituras %d%%", total ? (int) (cart_t_comandos / (total / 100 + 1)) : 0,
+			total ? (int) (cart_t_leituras / (total / 100 + 1)) : 0);
+		linha(&y, "Uso do cartucho", l);
+		sprintf(l, "%d.%d s (L%d C%d J%d)", dc / 10, dc % 10, _t_lista, _t_capa, _t_jogo); // quadros por etapa
+		linha(&y, "Último jogo aberto", l);
+		rodape(B_QUADRADO " Testar vibração   " B_BOLA " Voltar");
+		if (b & PAD_SQUARE)
+			controle_vibrar(30);
+		if (b & (PAD_CIRCLE | PAD_CROSS | PAD_TRIANGLE))
+			return;
+		quadro();
+	}
+}
+
+static int confirmar(const char *l1, const char *l2) {
+	som_tocar(SOM_ABRIR);
+	for (;;) {
+		uint16_t b = botoes();
+		papel_desenhar();
+		janela(40, 84, 240, 54);
+		texto_meio(160, 98, l1, AMARELO);
+		texto_meio(160, 114, l2, BRANCO);
+		rodape(B_XIS " Sim   " B_BOLA " Não");
+		quadro();
+		if (b & PAD_CROSS)
+			return 1;
+		if (b & (PAD_CIRCLE | PAD_TRIANGLE))
+			return 0;
+	}
+}
+
+// Grava com o mesmo comando do menu original e confere lendo de volta.
+static void opcoes_salvar(void) {
+	static uint8_t  bloco[0x100];
+	static CartInfo lido;
+
+	if (_demo || !CART_ID_OK(_id) || _info.modo == 2 || !opcoes_validas(_info.opcoes)) {
+		strcpy(_aviso, "As opções valem só até desligar");
+		return;
+	}
+	memset(bloco, 0, sizeof(bloco));
+	memcpy(bloco, _info.opcoes, TAM_OPCOES);
+	opcoes_montar(bloco);
+	if (!memcmp(bloco, _info.opcoes, TAM_OPCOES))
+		return;
+	if (!confirmar("Salvar as mudanças no PSIO?", "Não desligue durante a gravação."))
+		return;
+	for (int i = 0; i < 2; i++) {
+		papel_desenhar();
+		janela(100, 104, 120, 30);
+		texto_meio(160, 115, "Salvando...", BRANCO);
+		quadro();
+	}
+	cart_salvar(bloco);
+	VSync(15);
+	if (cart_info(&lido) || memcmp(lido.opcoes, bloco, TAM_OPCOES)) {
+		strcpy(_aviso, "Erro: as opções não foram salvas");
+		som_tocar(SOM_ERRO);
+		return;
+	}
+	_info = lido;
+	strcpy(_aviso, "Opções salvas no PSIO");
+	vibrar(8);
+}
+
+static void barra_rolagem(int x, int topo, int total, int linhas) {
+	int t = linhas * PASSO;
+	if (total <= linhas)
+		return;
+	int h = t * linhas / total;
+	h = h < 8 ? 8 : h;
+	caixa(x, LISTA_Y + (t - h) * topo / (total - linhas), 2, h, 86, 98, 125);
+	caixa(x, LISTA_Y, 2, t, 28, 35, 51);
+}
+
+// Todos os botões da lista, que não cabem no rodapé.
+static void tela_botoes(void) {
+	static const char *const b1[] = { B_XIS, B_START, B_QUADRADO, B_TRIANGULO, B_BOLA, B_CIMA_BAIXO, B_ESQ_DIR " " B_L1 B_R1, B_L2 B_R2, B_SELECT };
+	static const char *const t1[] = { "Abrir o jogo", "Jogar direto, sem abrir", "Buscar pelo nome", "Opções",
+		"Voltar ou limpar a busca", "Mudar de jogo", "Mudar de página", "Mudar de letra", "Mostrar ou esconder as capas" };
+	som_tocar(SOM_ABRIR);
+	for (;;) {
+		uint16_t b = botoes();
+		cabecalho("Botões", 0);
+		for (int i = 0; i < 9; i++) {
+			const char *d = b1[i];
+			if (_op.japones && (i == 0 || i == 4))
+				d = i ? B_XIS : B_BOLA;
+			miudo(17, 46 + i * 17, d, BRANCO);
+			texto_em(86, 46 + i * 17, t1[i], CLARO);
+		}
+		rodape(B_BOLA " Voltar");
+		if (b & (PAD_CIRCLE | PAD_CROSS | PAD_TRIANGLE))
+			return;
+		quadro();
+	}
+}
+
+static void tela_opcoes(void) {
+	static const char *const sim[] = { "Não", "Sim" }, *const video[] = { "NTSC", "PAL" };
+	static const char *const reg[] = { "América", "Europa", "Japão", "Automática" };
+	static const char *const modo[] = { "Midboot", "Direto" }, *const confirma[] = { B_XIS, B_BOLA };
+	static const char *const som[] = { "Não", "Sim", "Sem rolagem" }, *const vib[] = { "Não", "Sim", "Só no início" };
+	static const char *const logo[] = { "Longa", "Curta", "Não" };
+	// "a" e "b" são as duas linhas da explicação (até uns 50 caracteres cada)
+	static char sem_fastboot[72];
+	static const struct { const char *nome; int *v, min, max; const char *const *t; const char *a, *b; } op[] = {
+		{ "Sistema de vídeo",     &_op.pal,      0, 1, video, "Sinal de vídeo do menu. Se a imagem rolar", "ou perder a cor, troque." },
+		{ "Varredura progressiva", &_op.progressivo, 0, 1, sim, "Sim: imagem firme, 240p.", "Não: entrelaçada, para TV que não aceita 240p." },
+		{ "Região do jogo",       &_op.regiao,   0, 3, reg, "Região informada ao console ao iniciar o jogo.", "Automática: usa a do próprio jogo." },
+		{ "Modo de início",       &_op.direto,   0, 1, modo, "Midboot: reinicia o console já com o jogo.", "Direto: mais rápido, mas pode falhar em alguns." },
+		{ "Fastboot no jogo",     &_op.fastboot, 0, 1, sim, "Sim: vai direto ao jogo, sem a abertura da Sony.", sem_fastboot },
+		{ "Fastboot ao ligar",    &_op.boot_rapido, 0, 1, sim, "Sim: ao ligar, pula a abertura do PS1 e vai", "para o menu. Vale depois de salvar." },
+		{ "Animação de início",   &_op.logo,     0, 2, logo, "Tela com a capa antes do jogo.", "Longa: uns 3 s. Curta: 1 s. Não: tela vazia." },
+		{ "Efeitos sonoros",      &_op.som,      0, 2, som, "Sons do menu.", "Sem rolagem: cala só ao andar pela lista." },
+		{ "Vibração do controle", &_op.vibra,    0, 2, vib, "Vibra ao abrir e iniciar jogos.", "Só no início: apenas na animação de início." },
+		{ "Cor da seleção",       &_op.cor,      0, 5, _cores, "Cor da linha escolhida e das barras.", "" },
+		{ "Botão que confirma",   &_op.japones,  0, 1, confirma, "Botão que aceita; o outro volta.", "Nos jogos japoneses é comum ser a bola." },
+		{ "Papel de parede",      &_op.papel,    0, 1, sim, "Mostra o WALLPAPER.BMP da raiz do cartão", "(320x240, 24 bits) atrás do menu." },
+		{ "Ordem alfabética",     &_op.az,       0, 1, sim, "Sim: jogos de A a Z.", "Não: na ordem em que estão no cartão." },
+		{ "Protetor de tela",     &_op.protetor, 0, 1, sim, "Escurece a tela quando o menu fica parado,", "para não marcar a TV." },
+		{ "Tela: esquerda/direita",        &_op.x,      -20, 20, 0, "Move a imagem do menu para os lados,", "se ela estiver cortada na TV." },
+		{ "Tela: cima/baixo",     &_op.y,      -16, 16, 0, "Move a imagem do menu para cima ou para", "baixo, se ela estiver cortada na TV." },
+		{ "Botões do menu",          0, 0, 0, 0, "O que cada botão faz na lista de jogos.", "" },
+		{ "Informações do sistema",  0, 0, 0, 0, "Versões do menu, do PSIO e do console.", "" },
+		{ "Diagnóstico do sistema",  0, 0, 0, 0, "Testes do cartucho, do cartão e do controle.", "" },
+		{ "Tela inicial do PS1",     0, 0, 0, 0, "Abre a tela do console, sem o PSIO, para copiar", "ou apagar saves do cartão de memória." },
+	};
+	const int total = sizeof(op) / sizeof(op[0]);
+	const int linhas = LINHAS - 2; // as duas últimas dão lugar à explicação
+	int s = 0, topo = 0, az = _op.az;
+	char l[16];
+	__typeof__(_op) antes = _op;
+
+	if (regiao_nome(regiao_do_console()))
+		sprintf(sem_fastboot, "Não: com a abertura, só em jogos da região %s.", regiao_nome(regiao_do_console()));
+	else
+		strcpy(sem_fastboot, "Não: sem efeito neste console.");
+
+	som_tocar(SOM_ABRIR);
+	for (;;) {
+		uint16_t b = botoes();
+		if (b & PAD_UP)
+			s = s ? s - 1 : total - 1;
+		if (b & PAD_DOWN)
+			s = s + 1 < total ? s + 1 : 0;
+		int fora = op[s].v == &_op.fastboot && _op.direto; // só existe no Midboot
+		if (fora) {
+			if (b & (PAD_LEFT | PAD_RIGHT | PAD_CROSS))
+				som_tocar(SOM_ERRO);
+		} else if (op[s].v) {
+			int v = *op[s].v, d = (b & (PAD_RIGHT | PAD_CROSS)) ? 1 : (b & PAD_LEFT) ? -1 : 0;
+			if (d) {
+				v += d;
+				*op[s].v = v > op[s].max ? op[s].min : v < op[s].min ? op[s].max : v;
+				som_ligar(_op.som);
+				if (op[s].v == &_op.vibra && _op.vibra)
+					controle_vibrar(12);
+				if (op[s].v == &_op.pal || op[s].v == &_op.progressivo || op[s].v == &_op.x || op[s].v == &_op.y)
+					video_ajustar();
+			}
+		} else if (b & PAD_CROSS) {
+			if (s == total - 4)
+				tela_botoes();
+			else if (s == total - 3)
+				tela_info();
+			else if (s == total - 2)
+				tela_diagnostico();
+			else if (s == total - 1 && confirmar("Ir para a tela inicial do PS1?", "Para voltar ao menu, desligue e ligue."))
+				sair_para_bios();
+			continue;
+		}
+		if (b & (PAD_CIRCLE | PAD_TRIANGLE))
+			break;
+
+		sprintf(l, "%d/%d", s + 1, total);
+		cabecalho("Opções", l);
+		if (s < topo)
+			topo = s;
+		if (s >= topo + linhas)
+			topo = s - linhas + 1;
+		barra_rolagem(306, topo, total, linhas);
+		janela(10, 171, 298, 31);
+		texto_em(17, 176, fora ? "Só vale no modo de início Midboot." : op[s].a, CLARO);
+		texto_em(17, 189, fora ? "No Direto o console não reinicia." : op[s].b, CLARO);
+		for (int i = topo; i < topo + linhas && i < total; i++) {
+			int y = LISTA_Y + (i - topo) * PASSO;
+			if (i == s)
+				selecao(10, y, 290);
+			escrever(i == s ? NEGRITA : LISA, 17, y + 4, op[i].nome, i == s ? ESCURO : op[i].v == &_op.fastboot && _op.direto ? CINZA : CLARO);
+			if (!op[i].v) {
+				texto_em(200, y + 4, "...", i == s ? ESCURO : CINZA);
+				continue;
+			}
+			if (op[i].v == &_op.fastboot && _op.direto) {
+				escrever(i == s ? NEGRITA : LISA, 200, y + 4, "Só no Midboot", i == s ? ESCURO : CINZA);
+				continue;
+			}
+			sprintf(l, "%d", *op[i].v);
+			escrever(i == s ? NEGRITA : LISA, 200, y + 4, op[i].t ? op[i].t[*op[i].v] : l, i == s ? ESCURO : CINZA);
+		}
+		rodape(fora ? B_BOLA " Voltar" : op[s].v ? B_ESQ_DIR " Mudar   " B_BOLA " Voltar" : B_XIS " Abrir   " B_BOLA " Voltar");
+		quadro();
+	}
+	som_tocar(SOM_VOLTAR);
+	if (_op.papel && !_papel_ok && !_tem_papel)
+		strcpy(_aviso, "Não há WALLPAPER.BMP no cartão");
+	if (az != _op.az)
+		lista_arrumar();
+	if (memcmp(&antes, &_op, sizeof(_op)))
+		opcoes_salvar();
+}
+
+static void tela_busca(void) {
+	static const char teclas[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'. ";
+	int s = 0;
+	char l[64];
+
+	som_tocar(SOM_ABRIR);
+	for (;;) {
+		uint16_t b = botoes();
+		int n = strlen(_busca), mudou = 0;
+		if (b & PAD_LEFT)  s = s % 10 ? s - 1 : s + 9;
+		if (b & PAD_RIGHT) s = s % 10 == 9 ? s - 9 : s + 1;
+		if (b & PAD_UP)    s = (s + 30) % 40;
+		if (b & PAD_DOWN)  s = (s + 10) % 40;
+		if ((b & PAD_CROSS) && n < (int) sizeof(_busca) - 1) {
+			_busca[n] = teclas[s];
+			_busca[n + 1] = 0;
+			mudou = 1;
+		}
+		if ((b & PAD_SQUARE) && n) {
+			_busca[n - 1] = 0;
+			mudou = 1;
+		}
+		if (b & PAD_TRIANGLE) {
+			_busca[0] = 0;
+			mudou = 1;
+		}
+		if (mudou)
+			lista_filtrar();
+		if (b & (PAD_START | PAD_CIRCLE))
+			break;
+
+		sprintf(l, _nv == 1 ? "%d encontrado" : "%d encontrados", _nv);
+		cabecalho("Busca", l);
+		janela(10, 40, 300, 19);
+		sprintf(l, "%s%s", _busca, VSync(-1) >> 4 & 1 ? "_" : "");
+		escrever(NEGRITA, 17, 46, l, AMARELO);
+		for (int i = 0; i < 40; i++) {
+			int x = 43 + i % 10 * 26, y = 66 + i / 10 * PASSO;
+			char c[3] = { teclas[i], 0, 0 };
+			if (i == s)
+				selecao(x - 9, y, 18);
+			if (teclas[i] == ' ')
+				strcpy(c, "__");
+			escrever(NEGRITA, x - largura_de(NEGRITA, c) / 2, y + 4, c, i == s ? ESCURO : CLARO);
+		}
+		caixa(16, 126, 288, 1, 28, 35, 51);
+		for (int i = 0; i < 5 && i < _nv; i++) {
+			nome_caber(l, _itens[_vis[i]].nome, 286, LISA);
+			texto_em(17, 134 + i * PASSO, l, CINZA);
+		}
+		rodape(B_XIS " Letra  " B_QUADRADO " Apagar  " B_TRIANGULO " Limpar  " B_START " Pronto");
+		quadro();
+	}
+	som_tocar(SOM_VOLTAR);
+}
+
+static void tela_protetor(void) {
+	int x = 40, y = 40, dx = 1, dy = 1;
+	for (;;) {
+		if (botoes())
+			break;
+		caixa(0, 0, LARG, ALT, 0, 0, 0);
+		escrever(GRANDE, x, y, NOME, AMARELO);
+		x += dx;
+		y += dy;
+		if (x < 10 || x > LARG - 60) dx = -dx;
+		if (y < 10 || y > ALT - 28)  dy = -dy;
+		if (!(x & 31) && cartao_fora())
+			break;
+		quadro();
+	}
+	_parado = 0;
+}
+
+static int inicial(int i) {
+	return minusc(_itens[_vis[i]].nome[0]);
+}
+
+// Só ao ligar: segura a lista até as capas em volta do primeiro jogo e a pasta dele
+// estarem prontas. Qualquer botão pula; o resto continua atrás da lista.
+static void tela_carregando(void) {
+	int limite = VSync(-1) + 20 * (_op.pal ? 50 : 60);
+	char l[40];
+
+	if (_demo || !_nv || !_capas)
+		return;
+	for (int n = 0; VSync(-1) < limite && !_sd_fora && !_reler; n++) {
+		int total = 0, prontas = 0;
+		for (int i = _sel - PERTO; i <= _sel + PERTO; i++)
+			if (i >= 0 && i < _nv && _itens[_vis[i]].pasta) {
+				total++;
+				prontas += _capa_de[_vis[i]] != SEM_LEITURA;
+			}
+		if (botoes() || (n > 8 && prontas == total && !fundo_ativo() && !_fundo_fez))
+			break;
+		sprintf(l, "Carregando capas: %d de %d", prontas, total);
+		barra_desenhar(20 + (total ? prontas * 80 / total : 80), l);
+		escrever(MIUDA, 160 - largura_de(MIUDA, "Aperte um botão para pular") / 2, 212, "Aperte um botão para pular", CINZA);
+		_fundo_pode = 1;
+		quadro();
+		_fundo_pode = 0;
+	}
+	_parado = 0;
+}
+
+// Nomes sem a região, a não ser que o vizinho fique com o mesmo nome.
+static void lista_desenhar(int w) {
+	static char n[3][64]; // anterior, atual e seguinte
+	char l[64];
+	for (int i = _topo - 1; i <= _topo + LINHAS && i <= _nv; i++) {
+		char *prox = n[(i + 3) % 3], *atual = n[(i + 2) % 3], *antes = n[(i + 1) % 3];
+		prox[0] = 0;
+		if (i >= 0 && i < _nv) {
+			const Item *it = &_itens[_vis[i]];
+			if (_na_raiz && it->pasta)
+				nome_limpo(prox, it->nome);
+			else
+				nome_curto(prox, it->nome, 63);
+		}
+		int k = i - 1;
+		if (k < _topo || k >= _topo + LINHAS)
+			continue;
+		const Item *it = &_itens[_vis[k]];
+		int x = 17, y = LISTA_Y + (k - _topo) * PASSO, f = k == _sel ? NEGRITA : LISA;
+		int igual = !strcasecmp(atual, prox) || (k && !strcasecmp(atual, antes));
+		if (k == _sel)
+			selecao(10, y, w);
+		if (!_na_raiz || !it->pasta) { // na raiz quase tudo é pasta: o desenho só cansaria
+			miudo(x, y + 4, it->pasta ? B_PASTA : B_DISCO, BRANCO);
+			x += 13;
+		}
+		nome_caber(l, igual ? it->nome : atual, 10 + w - 6 - x, f);
+		escrever(f, x, y + 4, l, k == _sel ? ESCURO : CLARO);
+	}
+}
+
+static void tela_lista(void) {
+	char l[64];
+	for (;;) {
+		uint16_t b = botoes();
+		int passo = 0;
+		if (b & PAD_UP)               passo = -1;
+		if (b & PAD_DOWN)             passo = 1;
+		if (b & (PAD_LEFT | PAD_L1))  passo = -LINHAS;
+		if (b & (PAD_RIGHT | PAD_R1)) passo = LINHAS;
+		if (passo && _nv) {
+			_sel += passo;
+			// só dá a volta apertando de novo, não segurando
+			if (_sel < 0)
+				_sel = passo == -1 && !_rep ? _nv - 1 : 0;
+			if (_sel >= _nv)
+				_sel = passo == 1 && !_rep ? 0 : _nv - 1;
+		}
+		if (_nv && (b & (PAD_L2 | PAD_R2))) { // letra anterior ou seguinte
+			int d = b & PAD_R2 ? 1 : -1, c = inicial(_sel);
+			while (_sel + d >= 0 && _sel + d < _nv && inicial(_sel) == c)
+				_sel += d;
+			if (d < 0) // para no primeiro item da letra
+				while (_sel && inicial(_sel - 1) == inicial(_sel))
+					_sel--;
+			som_tocar(SOM_MOVER);
+		}
+		if (_sel < _topo)
+			_topo = _sel;
+		if (_sel >= _topo + LINHAS)
+			_topo = _sel - LINHAS + 1;
+
+		if (_sd_fora) {
+			fundo_parar();
+			_sd_fora = 0;
+			tela_sem_cartao();
+			continue;
+		}
+		if (_reler) {
+			fundo_parar();
+			carregando();
+			lista_reler();
+			continue;
+		}
+		if (_op.protetor && _parado > 60 * 120) {
+			fundo_parar();
+			tela_protetor();
+			continue;
+		}
+		if (b & (PAD_CROSS | PAD_START)) {
+			abrir(!(b & PAD_CROSS));
+			continue;
+		}
+		if (b & PAD_TRIANGLE) {
+			fundo_parar();
+			tela_opcoes();
+			continue;
+		}
+		if (b & PAD_SQUARE) {
+			tela_busca();
+			continue;
+		}
+		if ((b & PAD_CIRCLE) && (_busca[0] || !_na_raiz)) {
+			som_tocar(SOM_VOLTAR);
+			_aviso[0] = 0;
+			if (_busca[0]) {
+				_busca[0] = 0;
+				lista_filtrar();
+			} else {
+				carregando();
+				lista_voltar();
+			}
+			continue;
+		}
+
+		if ((b & PAD_SELECT) && _na_raiz) {
+			_capas = !_capas;
+		}
+		int estreita = capas_na_lista() && _nv, w = estreita ? 196 : 290, x;
+		sprintf(l, "%d / %d", _nv ? _sel + 1 : 0, _nv);
+		x = cabecalho(_demo ? "Demo" : _na_raiz ? "Jogos" : "Pasta", _aviso[0] ? 0 : l) + 12;
+		if (_aviso[0]) {
+			texto_em(x, 19, _aviso, AMARELO);
+		} else if (_busca[0]) {
+			sprintf(l, "Busca: \"%s\"", _busca);
+			nome_caber(l, l, 232 - x, LISA);
+			texto_em(x, 19, l, AMARELO);
+		}
+		barra_rolagem(estreita ? 210 : 306, _topo, _nv, LINHAS);
+		if (estreita)
+			previa_desenhar();
+		if (!_nv)
+			texto_meio(160, 112, _busca[0] ? "Nada encontrado" : "Nenhum jogo aqui", CINZA);
+		lista_desenhar(w);
+		rodape(_busca[0] ? B_XIS " Abrir  " B_START " Jogar  " B_QUADRADO " Buscar  " B_BOLA " Limpar busca" :
+			_na_raiz ? B_XIS " Abrir   " B_START " Jogar   " B_QUADRADO " Buscar   " B_TRIANGULO " Opções" :
+			B_XIS " Abrir   " B_START " Jogar   " B_QUADRADO " Buscar   " B_BOLA " Voltar");
+		_fundo_pode = 1;
+		quadro();
+		_fundo_pode = 0;
+	}
+}
+
+static int _partes_ruins;
+
+static void controle_ligar(void) {
+	if (!_controle_ligado)
+		controle_iniciar();
+	_controle_ligado = 1;
+}
+
+// Confere se o cartucho ainda responde depois de ligar cada parte.
+static void conferir(const char *parte) {
+	char l[40];
+	if (_demo)
+		return;
+	uint8_t id = cart_id();
+	sprintf(l, "  %s: ID %02X %s", parte, id, CART_ID_OK(id) ? "ok" : "falhou");
+	etapa(l);
+	if (!CART_ID_OK(id))
+		_partes_ruins++;
+}
+
+int main(void) {
+	char l[64];
+
+	video_iniciar();
+	TIMER_CTRL(1) = 0x0100; // conta linhas de vídeo
+	// A ordem é a do menu original: CD, 0x27, dados do setor 2, 0x88 e só então o
+	// id. Som, controle e medidores vêm depois do cartucho. A primeira tentativa
+	// quase não espera; se o cartucho não estiver pronto, a segunda dá o tempo todo.
+	etapa("1 Programa rodando");
+	int achou = 0;
+	for (int vez = 0; vez < 2; vez++) {
+		if (vez)
+			etapa("  Sem resposta, esperando mais");
+		VSync(vez ? 170 : 20);
+
+		int cd = CdInit();
+		etapa(cd ? "2 CD ok" : "2 CD: erro");
+
+		cart_modo_menu(1);
+		etapa("3 Modo menu ligado");
+
+		int e = cart_info(&_info);
+		achou = !e && !strncasecmp(_info.fpga, "DTY", 3);
+		if (achou) {
+			sprintf(l, "4 FPGA %s ARM %d.%d.%d", _info.fpga, _info.arm >> 4, _info.arm & 15, _info.arm_build);
+			etapa(l);
+			opcoes_ler(_info.opcoes);
+			if (_info.arm > 0x26 && _info.fpga[3] >= '5' && _info.fpga[3] <= (cart_em_sequencia() ? '8' : '6')) {
+				cart_cmd88(0);
+				VSync(7);
+			}
+		} else {
+			const uint8_t *f = _info.bruto;
+			sprintf(l, "4 %s %02X%02X%02X%02X %02X%02X%02X%02X", e ? "Erro de leitura" : "Dados estranhos",
+				f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7]);
+			etapa(l);
+		}
+
+		_id = cart_id();
+		sprintf(l, "5 ID do cartucho: %02X %s", _id, CART_ID_OK(_id) ? "ok" : "(esperado 0F ou 17)");
+		etapa(l);
+		if (achou && CART_ID_OK(_id))
+			break;
+	}
+	if (!CART_ID_OK(_id)) {
+		uint8_t estado, id = cart_id_sem_irq(&estado);
+		sprintf(l, "  Sem IRQ: ID %02X estado %02X", id, estado);
+		etapa(l);
+		_id = cart_id();
+		sprintf(l, "  De novo: ID %02X", _id);
+		etapa(l);
+	}
+
+	if (!achou && !CART_ID_OK(_id)) {
+		controle_ligar();
+		for (;;) {
+			uint16_t b = botoes();
+			etapas_desenhar();
+			texto_em(17, 190, "O cartucho não respondeu. Tire uma foto desta tela.", AMARELO);
+			rodape(B_START " Demo   " B_QUADRADO " Seguir mesmo assim");
+			quadro();
+			if (b & PAD_START) {
+				_demo = 1;
+				break;
+			}
+			if (b & PAD_SQUARE)
+				break;
+		}
+	}
+
+	som_iniciar();
+	controle_ligar();
+	DrawSyncCallback(gpu_terminou);
+	gpu_identificar();
+	conferir("Som, controle e vídeo");
+	if (!_demo && (_partes_ruins || !CART_ID_OK(_id))) // tempo para fotografar
+		for (int i = 0; i < 600; i++) {
+			etapas_desenhar();
+			rodape("Tire uma foto desta tela");
+			quadro();
+		}
+	som_ligar(_op.som);
+	video_ajustar();
+	fundo_preparar(tarefa_da_lista);
+	lista_raiz();
+	tela_carregando();
+	_t_lista_pronta = VSync(-1);
+	tela_lista();
+	return 0;
+}

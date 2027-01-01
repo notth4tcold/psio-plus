@@ -1,0 +1,15 @@
+# arquivos da Sony e da Cybdyn, e a análise feita sobre eles: não publicar
+/base-menu/
+/analise-rea/
+
+# gerados ou baixados; o MENU.SYS gerado leva a área de licença da Sony
+/saida/
+/sdk/
+/.baixando.*/
+/src/fonte.h
+/simulador/mednafen
+/simulador/obra/
+/simulador/config/
+/simulador/cartao/
+/simulador/estado.bin
+__pycache__/
