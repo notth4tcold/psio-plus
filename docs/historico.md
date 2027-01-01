@@ -123,7 +123,7 @@ cabeçalho (modo 0xA0), interrupções reconhecidas com 7, sem o 0x40 do kit e `
 - "Não" agora só usa a abertura quando a região do disco (setor 4) é a do console (`abertura_da_sony`); os outros vão pelo
   fastboot. A explicação da opção diz a região do console, e a tela do jogo mostra "Abertura: Sony" ou "Só a do menu".
 - Não testado em consoles americanos e europeus: talvez aceitem jogos de outras regiões, mas a regra é a mesma para todos.
-- A escolha automática passou no simulador; no console ainda falta testar.
+- A escolha automática foi aprovada no console japonês em 2027-01-01, já na 1.0.22.
 - Pastas do projeto reorganizadas: o que estava em `menu-novo/` foi para a raiz. O `MENU.SYS` gerado continuou idêntico.
 
 ## 1.0.21: ajustes de texto

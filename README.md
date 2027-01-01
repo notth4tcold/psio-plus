@@ -79,3 +79,14 @@ comando 0x24, o mesmo do original, e lê de volta para conferir. É a única gra
 
 Ainda não tem, do original: música, EXTDSP (só no início direto), modo USB, assistente inicial, troca do
 nome de usuário, vídeo de abertura e atualização de firmware (esta, de propósito).
+
+## Licença
+
+Psio Plus é software livre, sob a [GPL 3](LICENSE): pode usar, mudar e distribuir, desde que o código da sua versão
+também seja aberto. Exceções:
+
+- `ferramentas/letras.txt` deriva da Liberation Sans e segue a [SIL OFL 1.1](ferramentas/letras-LICENSE.txt).
+- `simulador/psio_sim.inc` segue a GPL 2 ou posterior, a mesma do Mednafen.
+
+O menu usa as bibliotecas do [PSn00bSDK](https://github.com/Lameguy64/PSn00bSDK), que tem licença própria.
+Projeto independente, sem ligação com a Sony nem com a Cybdyn Systems. PlayStation e PSIO são marcas dos seus donos.
