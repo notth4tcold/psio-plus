@@ -1,4 +1,4 @@
-# Psio+
+# Psio Plus
 
 Menu novo e aberto para o PSIO, o cartucho que carrega jogos de PlayStation 1 pelo cartão SD. Por notth4tcold.
 

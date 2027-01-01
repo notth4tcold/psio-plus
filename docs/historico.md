@@ -125,3 +125,12 @@ cabeçalho (modo 0xA0), interrupções reconhecidas com 7, sem o 0x40 do kit e `
 - Não testado em consoles americanos e europeus: talvez aceitem jogos de outras regiões, mas a regra é a mesma para todos.
 - A escolha automática passou no simulador; no console ainda falta testar.
 - Pastas do projeto reorganizadas: o que estava em `menu-novo/` foi para a raiz. O `MENU.SYS` gerado continuou idêntico.
+
+## 1.0.21: ajustes de texto
+
+- "Aperte um botão para pular" foi para baixo da etapa: estava em cima de "by notth4tcold".
+- A explicação de "Fastboot no jogo" não cita mais um país. Ela já mudava conforme o console, mas parecia fixa no Japão.
+
+## 1.0.22: nome Psio Plus
+
+- O menu passa a se chamar Psio Plus, no lugar de Psio+. O protetor de tela usa a largura do nome para não sair da tela.

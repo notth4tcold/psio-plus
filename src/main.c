@@ -14,8 +14,8 @@
 #include "libcrypt.h"
 #include "fonte.h"
 
-#define NOME      "Psio+"
-#define VERSAO    "1.0.20" // o último número sobe a cada versão
+#define NOME      "Psio Plus"
+#define VERSAO    "1.0.22" // o último número sobe a cada versão
 #define AUTORIA   "by notth4tcold"
 #define LARG      320
 #define ALT       240
@@ -2167,8 +2167,9 @@ static void tela_opcoes(void) {
 	static const char *const som[] = { "Não", "Sim", "Sem rolagem" }, *const vib[] = { "Não", "Sim", "Só no início" };
 	static const char *const logo[] = { "Longa", "Curta", "Não" };
 	// "a" e "b" são as duas linhas da explicação (até uns 50 caracteres cada)
-	static char sem_fastboot[72];
-	static const struct { const char *nome; int *v, min, max; const char *const *t; const char *a, *b; } op[] = {
+	const char *sem_fastboot = regiao_nome(regiao_do_console())
+		? "Não: abertura só em jogo da região do console." : "Não: sem efeito neste console.";
+	const struct { const char *nome; int *v, min, max; const char *const *t; const char *a, *b; } op[] = {
 		{ "Sistema de vídeo",     &_op.pal,      0, 1, video, "Sinal de vídeo do menu. Se a imagem rolar", "ou perder a cor, troque." },
 		{ "Varredura progressiva", &_op.progressivo, 0, 1, sim, "Sim: imagem firme, 240p.", "Não: entrelaçada, para TV que não aceita 240p." },
 		{ "Região do jogo",       &_op.regiao,   0, 3, reg, "Região informada ao console ao iniciar o jogo.", "Automática: usa a do próprio jogo." },
@@ -2195,11 +2196,6 @@ static void tela_opcoes(void) {
 	int s = 0, topo = 0, az = _op.az;
 	char l[16];
 	__typeof__(_op) antes = _op;
-
-	if (regiao_nome(regiao_do_console()))
-		sprintf(sem_fastboot, "Não: com a abertura, só em jogos da região %s.", regiao_nome(regiao_do_console()));
-	else
-		strcpy(sem_fastboot, "Não: sem efeito neste console.");
 
 	som_tocar(SOM_ABRIR);
 	for (;;) {
@@ -2340,7 +2336,7 @@ static void tela_protetor(void) {
 		escrever(GRANDE, x, y, NOME, AMARELO);
 		x += dx;
 		y += dy;
-		if (x < 10 || x > LARG - 60) dx = -dx;
+		if (x < 10 || x > LARG - 10 - largura_de(GRANDE, NOME)) dx = -dx;
 		if (y < 10 || y > ALT - 28)  dy = -dy;
 		if (!(x & 31) && cartao_fora())
 			break;
@@ -2372,7 +2368,7 @@ static void tela_carregando(void) {
 			break;
 		sprintf(l, "Carregando capas: %d de %d", prontas, total);
 		barra_desenhar(20 + (total ? prontas * 80 / total : 80), l);
-		escrever(MIUDA, 160 - largura_de(MIUDA, "Aperte um botão para pular") / 2, 212, "Aperte um botão para pular", CINZA);
+		escrever(MIUDA, 160 - largura_de(MIUDA, "Aperte um botão para pular") / 2, 166, "Aperte um botão para pular", CINZA);
 		_fundo_pode = 1;
 		quadro();
 		_fundo_pode = 0;
