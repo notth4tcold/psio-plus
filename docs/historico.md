@@ -134,3 +134,51 @@ cabeçalho (modo 0xA0), interrupções reconhecidas com 7, sem o 0x40 do kit e `
 ## 1.0.22: nome Psio Plus
 
 - O menu passa a se chamar Psio Plus, no lugar de Psio+. O protetor de tela usa a largura do nome para não sair da tela.
+
+## 1.0.23: voltar ao menu de dentro do jogo (IGR, experimental)
+
+- Opção "Voltar ao menu (IGR)", só no modo Direto e desligada de fábrica. No jogo, segurar L1+L2+R1+R2+Select+Start por meio
+  segundo volta ao menu. L3 e R3 ficaram de fora: no modo digital o controle não os informa.
+- `src/residente/` é um programa à parte, em 0x8000D000 (memória do sistema que a BIOS não usa). O vetor de exceções passa por ele,
+  que lê o controle a cada 12 quadros, só quando a porta está livre, e segue para o tratador da BIOS.
+- Ao sair: para DMA, som e vídeo; manda 0x09, 0x27(1), 0x25 com a região do console, 0x20(FFFF) e 0x27(0); zera a memória do
+  jogo e salta para 0xBFC00000. O 0x27(0) é necessário no simulador: no modo menu os setores vêm com cabeçalho.
+- Salva no byte 0x2E das opções, que os menus 2.6.28 e 2.7.19 não usam.
+- No simulador voltou ao menu em 2.7 e 2.8, e o jogo de teste não perdeu leituras do controle. Não medido no console: se o
+  0x20(FFFF) traz o MENU.SYS de volta com um jogo rodando. Jogos que trocam o vetor de exceções ou usam essa memória não terão IGR.
+- No console (2.8, japonês), voltou ao menu no primeiro jogo; no segundo, não respondeu. Música e vídeos dos jogos ficaram mudos.
+
+## 1.0.24: som do CD no modo Direto
+
+- O PSIO entrega o som do CD pela entrada externa do SPU. No Direto, o 2.7.19 deixa na memória um programa que copia o volume do CD
+  (0x1F801DB0) para o da entrada externa (0x1F801DB4) e liga essa entrada (0x1F801DAA). O nosso não fazia: música e vídeos
+  ficavam mudos. Agora `src/residente/entrada.S` faz o mesmo que o modo K1V4, com ou sem IGR. Os outros modos
+  (K1V5, Vib Ribbon, SPU half e full) ainda não existem no Direto.
+- IGR: instala mesmo se o vetor de exceções já estiver desviado (não testado), lê o controle em jogos que deixam a porta aberta ou
+  um aviso pendente, e aceita o controle em configuração. Não se sabe qual desses casos fez o segundo jogo não responder.
+- No modo Direto, a tela do jogo mostra "Sair (IGR)": Sim ou Não.
+- No console: o som da música e dos vídeos voltou. O IGR saiu do jogo, mas o menu abriu com "Erro -2 ao ler a lista".
+
+## 1.0.25: volta do IGR conferida
+
+- Erro -2: o setor 0 veio sem a lista de pastas; o MENU.SYS abriu, mas o cartucho não estava direito no modo menu.
+- O IGR agora manda o 0x40(0) antes de voltar à raiz, como o menu original ao sair de um jogo, espera mais e confere se o setor 2
+  começa com "DTY". Se não, repete até 5 vezes.
+- O menu, ao abrir, também desliga e liga o modo menu de novo se o cartucho responde ao ID mas não entrega os dados ou a lista.
+- `PSIO_SIM_VOLTA_RUIM=N` faz o simulador falhar assim. A causa exata no cartucho não foi medida.
+- No console: demorou e deu o mesmo erro -2, agora já na primeira volta. Com a 1.0.23 a primeira volta dava certo e a segunda não.
+
+## 1.0.26: diagnóstico da volta do IGR
+
+- A saída do jogo voltou à sequência da 1.0.24, sem o 0x40(0) e sem a leitura de conferência.
+- Se a lista falhar, o menu tenta seis jeitos (`volta_tentar`) e avisa qual serviu; se nenhum servir, `tela_volta` mostra as respostas
+  do cartucho e oferece reiniciar com o 0x91 sozinho. 0x86(0) e 0x33(0) são suposições: o menu original só manda com 1.
+- No console, quatro jogos seguidos: em dois a volta foi direta; nos outros dois funcionou no jeito 5, o do 0x33(0) (o 0x86(0) já tinha ido
+  no jeito 4). Depende do jogo.
+
+## 1.0.27: volta do IGR sem demora
+
+- Se o cartucho responde ao ID mas não entrega os dados, o menu manda logo 0x27(0), 0x27(1), 0x86(0), 0x33(0), 0x40(0) e 0x20(raiz)
+  (`volta_do_jogo`), sem a espera longa. A tela com as respostas do cartucho continua, só para quando nada resolver.
+- Saiu da tela do jogo a linha "Sair (IGR)", que era só para o teste.
+- Aprovada no console japonês (firmware 2.8) em 2027-01-01.

@@ -55,6 +55,7 @@ void    cart_cmd84(void);
 void    cart_disco_abrir(uint8_t n);    // 0x21(2) + 0x40
 void    cart_cmd91(void);
 
+int     cart_ver_setor(int lba, uint8_t *b, int n);     // começo do setor, para diagnóstico
 int     cart_info(CartInfo *info);
 int     cart_listar(Item *itens, int max);              // quantidade, ou < 0
 int     cart_conferir(const Item *itens, int n);        // 0 = o cartucho está nesta pasta

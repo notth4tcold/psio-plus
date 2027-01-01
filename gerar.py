@@ -33,22 +33,34 @@ def rodar(*cmd):
         sys.exit(f"falhou: {Path(cmd[0]).name}")
 
 
-def compilar(obra: Path, fontes: Path, nome: str) -> bytes:
-    gcc = SDK / "bin/mipsel-none-elf-gcc"
-    if not gcc.exists():
-        sys.exit("falta o kit de compilação: rode ferramentas/preparar.sh")
-    libs = SDK / "lib/libpsn00b/release"
-    flags = """-O2 -Wall -Wextra -G0 -ffreestanding -fno-builtin -nostdlib -fdata-sections
+GCC = SDK / "bin/mipsel-none-elf-gcc"
+FLAGS = """-O2 -Wall -Wextra -G0 -ffreestanding -fno-builtin -nostdlib -fdata-sections
         -ffunction-sections -fsigned-char -fno-strict-overflow -msoft-float -march=r3000
         -mtune=r3000 -mabi=32 -mno-mt -mno-llsc -mdivide-breaks -fno-pic -mno-abicalls
         -mno-gpopt""".split()
+
+
+def compilar_residente(obra: Path):
+    """O programa que fica na memória durante o jogo roda em outro endereço; por isso é ligado à parte e entra no menu como dados."""
+    elf, bruto = obra / "residente.elf", obra / "residente.bin"
+    rodar(GCC, *FLAGS, "-Os", "-nostdlib", "-static", "-T", AQUI / "src/residente/residente.ld", "-o", elf,
+          AQUI / "src/residente/entrada.S", AQUI / "src/residente/residente.c")
+    rodar(SDK / "bin/mipsel-none-elf-objcopy", "-O", "binary", elf, bruto)
+    b = bruto.read_bytes()
+    b += bytes(-len(b) % 4)
+    (obra / "residente.h").write_text("static const uint32_t _residente[] = {" +
+                                ",".join(map(hex, struct.unpack(f"<{len(b) // 4}I", b))) + "};\n")
+
+
+def compilar(obra: Path, fontes: Path, nome: str) -> bytes:
+    libs = SDK / "lib/libpsn00b/release"
     objs = []
     for c in sorted(fontes.glob("*.c")):
         o = obra / (c.stem + ".o")
-        rodar(gcc, *flags, "-isystem", SDK / "include/libpsn00b", "-c", c, "-o", o)
+        rodar(GCC, *FLAGS, "-I", obra, "-isystem", SDK / "include/libpsn00b", "-c", c, "-o", o)
         objs.append(o)
     nomes = "psxgpu psxgte psxspu psxpress psxsio psxetc psxapi smd lzp c".split()
-    rodar(gcc, "-nostdlib", "-static", "-G0", "-Wl,-gc-sections",
+    rodar(GCC, "-nostdlib", "-static", "-G0", "-Wl,-gc-sections",
           "-T", SDK / "lib/libpsn00b/ldscripts/exe.ld", "-o", obra / f"{nome}.elf", *objs,
           "-Wl,--start-group", *[libs / f"lib{n}_exe_nogprel.a" for n in nomes], "-lgcc",
           "-Wl,--end-group")
@@ -210,7 +222,10 @@ def main():
     obra = a.saida / "obra"
     shutil.rmtree(obra, ignore_errors=True)
     obra.mkdir()
+    if not GCC.exists():
+        sys.exit("falta o kit de compilação: rode ferramentas/preparar.sh")
     fonte.gerar(AQUI / "src/fonte.h")
+    compilar_residente(obra)
     exe = compilar(obra, AQUI / "src", "menu")
     demo = compilar(obra, AQUI / "src/demo", "demo")
     img = montar(licenca, {

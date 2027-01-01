@@ -318,6 +318,13 @@ COMANDO void cart_cmd91(void) {
 
 /* Operações compostas */
 
+int cart_ver_setor(int lba, uint8_t *b, int n) {
+	if (cart_ler_setor(lba, _setor))
+		return -1;
+	memcpy(b, _setor, n);
+	return 0;
+}
+
 int cart_info(CartInfo *info) {
 	const uint8_t *s = (const uint8_t *) _setor;
 	if (cart_ler_setor(2, _setor))

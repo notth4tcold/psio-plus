@@ -15,7 +15,7 @@
 #include "fonte.h"
 
 #define NOME      "Psio Plus"
-#define VERSAO    "1.0.22" // o último número sobe a cada versão
+#define VERSAO    "1.0.27" // o último número sobe a cada versão
 #define AUTORIA   "by notth4tcold"
 #define LARG      320
 #define ALT       240
@@ -55,8 +55,10 @@ static int strcasecmp(const char *a, const char *b) {
 
 static struct {
 	int pal, regiao, direto, fastboot, som, cor, japones, papel, az, protetor, x, y;
-	int progressivo, logo, boot_rapido, vibra;
+	int progressivo, logo, boot_rapido, vibra, igr;
 } _op = { .progressivo = 1, .logo = 1, .vibra = 1, .regiao = 3, .fastboot = 1, .som = 1, .cor = 4, .az = 1, .protetor = 1 };
+
+#define OP_IGR 0x2e // posição que os menus 2.6.28 e 2.7.19 não usam
 
 static uint8_t _dsp; // modo de áudio que o menu 2.7.19 deixou salvo (0 = K1V4, o de fábrica)
 
@@ -89,6 +91,7 @@ static void opcoes_ler(const uint8_t *c) {
 	_op.papel    = faixa(c[0x13], 1, 0);
 	_op.direto   = !faixa(c[0x15], 1, 1);
 	_op.az       = faixa(c[0x17], 1, 1);
+	_op.igr      = c[OP_IGR] == 1;
 	if (_op.x < -20 || _op.x > 20)
 		_op.x = 0;
 	if (_op.y < -16 || _op.y > 16)
@@ -113,6 +116,7 @@ static void opcoes_montar(uint8_t *c) {
 	c[0x15] = !_op.direto;
 	c[0x17] = _op.az;
 	c[0x18] = _op.progressivo;
+	c[OP_IGR] = _op.igr;
 }
 
 /* Carga do console: linhas de vídeo gastas por quadro, pelo contador 1 */
@@ -892,6 +896,104 @@ static void capas_conferir(void) {
 		}
 }
 
+static int  cartao_fora(void);
+static void controle_ligar(void);
+static void rodape(const char *t);
+
+/* Volta do IGR: com alguns jogos o cartucho abre o menu sem entregar os setores dele. Testado no
+   console: o que resolve é o 0x33(0), depois do 0x86(0); os dois são mandados com 1 ao iniciar o jogo. */
+
+static void volta_do_jogo(void) {
+	cart_modo_menu(0);
+	VSync(10);
+	cart_modo_menu(1);
+	VSync(10);
+	cart_cmd86(0);
+	VSync(7);
+	cart_cmd33(0);
+	VSync(7);
+	cart_disco(0);
+	cart_selecionar(ID_RAIZ);
+	VSync(20);
+}
+
+#define JEITOS 4
+static const char *const _jeito[JEITOS] = { "40(0) 20(raiz)", "86(0) 33(0)", "o mesmo, 21(2)", "o mesmo, CdInit" };
+static int     _volta_n[JEITOS];
+static uint8_t _volta_s0[JEITOS][4];
+
+static int volta_tentar(void) {
+	for (int j = 0; j < JEITOS; j++) {
+		if (j == 3)
+			CdInit();
+		if (j)
+			volta_do_jogo();
+		if (!j)
+			cart_disco(0);
+		if (j == 2) {
+			cart_cmd21(2);
+			VSync(7);
+		}
+		if (!j || j == 2)
+			cart_selecionar(ID_RAIZ);
+		_n = cart_listar(_itens, MAX_ITENS);
+		_volta_n[j] = _n;
+		if (_n >= 0) {
+			// se os dados do cartucho também tinham vindo errados, lê de novo: firmware e opções
+			if (strncasecmp(_info.fpga, "DTY", 3) && !cart_info(&_info)) {
+				opcoes_ler(_info.opcoes);
+				video_ajustar();
+			}
+			return 0;
+		}
+		cart_ver_setor(0, _volta_s0[j], 4);
+	}
+	return -1;
+}
+
+// Nenhum jeito serviu: mostra tudo para uma foto e deixa pedir o reinício ao cartucho.
+static void tela_volta(void) {
+	uint8_t s0[12] = { 0 }, s2[12] = { 0 }, id = cart_id();
+	char l[64];
+	int e0 = cart_ver_setor(0, s0, 12), e2 = cart_ver_setor(2, s2, 12);
+
+	for (;;) {
+		uint16_t b = botoes();
+		int y = 44;
+		cabecalho("O PSIO não deu a lista", VERSAO);
+		texto_em(17, y, "Tire uma foto desta tela.", AMARELO);
+		for (int j = 0; j < JEITOS; j++) {
+			sprintf(l, "%d %s", j + 1, _jeito[j]);
+			miudo(17, y + 18 + j * 11, l, CLARO);
+			sprintf(l, "%d  %02X%02X%02X%02X", _volta_n[j], _volta_s0[j][0], _volta_s0[j][1], _volta_s0[j][2], _volta_s0[j][3]);
+			miudo(150, y + 18 + j * 11, l, BRANCO);
+		}
+		y += 18 + JEITOS * 11 + 6;
+		sprintf(l, "ID %02X  ARM %02X  FPGA %s  OP %02X%02X  E %d %d", id, _info.arm, _info.fpga, _info.opcoes[0], _info.opcoes[1], e0, e2);
+		miudo(17, y, l, CLARO);
+		for (int k = 0; k < 2; k++) {
+			const uint8_t *s = k ? s2 : s0;
+			int n = sprintf(l, "S%d ", k * 2);
+			for (int i = 0; i < 12; i++)
+				n += sprintf(l + n, "%02X", s[i]);
+			miudo(17, y + 12 + k * 11, l, CLARO);
+		}
+		texto_em(17, y + 40, "Depois da foto, aperte X para reiniciar.", CLARO);
+		rodape(B_XIS " Reiniciar   " B_BOLA " Fechar");
+		quadro();
+		if (b & PAD_CIRCLE)
+			return;
+		if (b & PAD_CROSS)
+			break;
+	}
+	som_parar();
+	controle_parar();
+	cart_cmd91(); // no midboot é ele que faz o cartucho reiniciar o console
+	VSync(180);
+	strcpy(_aviso, "O cartucho não reiniciou o console");
+	controle_ligar();
+}
+
 static int lista_raiz(void) {
 	_na_raiz = 1;
 	fundo_parar();
@@ -902,11 +1004,10 @@ static int lista_raiz(void) {
 		lista_arrumar();
 		return 0;
 	}
-	cart_disco(0);
-	cart_selecionar(ID_RAIZ);
-	_n = cart_listar(_itens, MAX_ITENS);
-	if (_n < 0) {
+	if (volta_tentar()) {
 		sprintf(_aviso, "Erro %d ao ler a lista", _n);
+		if (!cartao_fora())
+			tela_volta();
 		_n = 0;
 		lista_arrumar();
 		return -1;
@@ -922,7 +1023,6 @@ static int lista_raiz(void) {
 	return 0;
 }
 
-static int cartao_fora(void);
 static int _raiz_com_disco;
 
 // Leva o cartucho de volta à raiz sem reler a lista inteira. Diferente de 0 se
@@ -1480,6 +1580,39 @@ static int abertura_da_sony(void) {
 	return !_op.fastboot && _regiao && _regiao == regiao_do_console();
 }
 
+/* Início Direto: src/residente fica na memória do sistema e entra antes do tratador da BIOS.
+   Cuida do som do CD e do IGR. */
+
+#include "residente.h" // feito por gerar.py
+
+typedef struct { // começo de src/residente/entrada.S
+	uint32_t original[4], novo, regiao, entrada, igr;
+} Cabecalho;
+
+// Chame com as interrupções desligadas, logo antes de abrir o jogo.
+static void residente_instalar(void) {
+	Cabecalho *c = (Cabecalho *) 0x8000d000;
+	uint32_t *vetor = (uint32_t *) 0x80000080;
+
+	// Sempre o tratador da BIOS, mesmo que alguém já tenha desviado o vetor.
+	static const uint32_t bios[4] = { 0x3c1a0000, 0x275a0c80, 0x03400008, 0 };
+	memset(c, 0, 0xf80);
+	memcpy(c, _residente, sizeof(_residente));
+	memcpy(c->original, bios, 16);
+	c->igr    = _op.igr;
+	c->novo   = cart_em_sequencia();
+	c->regiao = regiao_do_console();
+	vetor[0] = 0x3c1a0000 | c->entrada >> 16;       // lui k0
+	vetor[1] = 0x375a0000 | (c->entrada & 0xffff);  // ori k0
+	vetor[2] = 0x03400008;                          // jr k0
+	vetor[3] = 0;
+	FlushCache();
+
+	*(volatile uint32_t *) 0x1f801db4 = 0;          // o mesmo estado que o 2.7.19 deixa
+	*(volatile uint32_t *) 0x1f801db0 = 0x3f003f00;
+	*(volatile uint16_t *) 0x1f801daa = 0xc085;
+}
+
 // Mesma sequência do menu original. Não volta.
 static void jogo_iniciar(int midboot) {
 	int abertura = midboot && abertura_da_sony();
@@ -1518,6 +1651,8 @@ static void jogo_iniciar(int midboot) {
 	StopCallback();
 	_96_init();
 	EnterCriticalSection();
+	if (!midboot && !_demo)
+		residente_instalar();
 	LoadExec(_exe, (int) _pilha, 0);
 	for (;;)
 		;
@@ -2160,6 +2295,11 @@ static void tela_botoes(void) {
 	}
 }
 
+// O fastboot no jogo só existe no Midboot; o IGR, só no Direto.
+static int so_no_outro_modo(const int *v) {
+	return (v == &_op.fastboot && _op.direto) || (v == &_op.igr && !_op.direto);
+}
+
 static void tela_opcoes(void) {
 	static const char *const sim[] = { "Não", "Sim" }, *const video[] = { "NTSC", "PAL" };
 	static const char *const reg[] = { "América", "Europa", "Japão", "Automática" };
@@ -2175,6 +2315,7 @@ static void tela_opcoes(void) {
 		{ "Região do jogo",       &_op.regiao,   0, 3, reg, "Região informada ao console ao iniciar o jogo.", "Automática: usa a do próprio jogo." },
 		{ "Modo de início",       &_op.direto,   0, 1, modo, "Midboot: reinicia o console já com o jogo.", "Direto: mais rápido, mas pode falhar em alguns." },
 		{ "Fastboot no jogo",     &_op.fastboot, 0, 1, sim, "Sim: vai direto ao jogo, sem a abertura da Sony.", sem_fastboot },
+		{ "Voltar ao menu (IGR)", &_op.igr,      0, 1, sim, "No jogo, segure L1+L2+R1+R2+Select+Start", "por meio segundo para sair. Salve o jogo antes." },
 		{ "Fastboot ao ligar",    &_op.boot_rapido, 0, 1, sim, "Sim: ao ligar, pula a abertura do PS1 e vai", "para o menu. Vale depois de salvar." },
 		{ "Animação de início",   &_op.logo,     0, 2, logo, "Tela com a capa antes do jogo.", "Longa: uns 3 s. Curta: 1 s. Não: tela vazia." },
 		{ "Efeitos sonoros",      &_op.som,      0, 2, som, "Sons do menu.", "Sem rolagem: cala só ao andar pela lista." },
@@ -2204,7 +2345,7 @@ static void tela_opcoes(void) {
 			s = s ? s - 1 : total - 1;
 		if (b & PAD_DOWN)
 			s = s + 1 < total ? s + 1 : 0;
-		int fora = op[s].v == &_op.fastboot && _op.direto; // só existe no Midboot
+		int fora = so_no_outro_modo(op[s].v);
 		if (fora) {
 			if (b & (PAD_LEFT | PAD_RIGHT | PAD_CROSS))
 				som_tocar(SOM_ERRO);
@@ -2241,19 +2382,19 @@ static void tela_opcoes(void) {
 			topo = s - linhas + 1;
 		barra_rolagem(306, topo, total, linhas);
 		janela(10, 171, 298, 31);
-		texto_em(17, 176, fora ? "Só vale no modo de início Midboot." : op[s].a, CLARO);
-		texto_em(17, 189, fora ? "No Direto o console não reinicia." : op[s].b, CLARO);
+		texto_em(17, 176, fora ? _op.direto ? "Só vale no modo de início Midboot." : "Sai do jogo pelo controle. Para usar, mude o" : op[s].a, CLARO);
+		texto_em(17, 189, fora ? _op.direto ? "No Direto o console não reinicia." : "Modo de início para Direto." : op[s].b, CLARO);
 		for (int i = topo; i < topo + linhas && i < total; i++) {
 			int y = LISTA_Y + (i - topo) * PASSO;
 			if (i == s)
 				selecao(10, y, 290);
-			escrever(i == s ? NEGRITA : LISA, 17, y + 4, op[i].nome, i == s ? ESCURO : op[i].v == &_op.fastboot && _op.direto ? CINZA : CLARO);
+			escrever(i == s ? NEGRITA : LISA, 17, y + 4, op[i].nome, i == s ? ESCURO : so_no_outro_modo(op[i].v) ? CINZA : CLARO);
 			if (!op[i].v) {
 				texto_em(200, y + 4, "...", i == s ? ESCURO : CINZA);
 				continue;
 			}
-			if (op[i].v == &_op.fastboot && _op.direto) {
-				escrever(i == s ? NEGRITA : LISA, 200, y + 4, "Só no Midboot", i == s ? ESCURO : CINZA);
+			if (so_no_outro_modo(op[i].v)) {
+				escrever(i == s ? NEGRITA : LISA, 200, y + 4, _op.direto ? "Só no Midboot" : "Só no Direto", i == s ? ESCURO : CINZA);
 				continue;
 			}
 			sprintf(l, "%d", *op[i].v);
@@ -2539,15 +2680,20 @@ int main(void) {
 	// quase não espera; se o cartucho não estiver pronto, a segunda dá o tempo todo.
 	etapa("1 Programa rodando");
 	int achou = 0;
-	for (int vez = 0; vez < 2; vez++) {
+	for (int vez = 0; vez < 3; vez++) {
+		// atende, mas sem os dados do menu: está voltando de um jogo (IGR)
+		int volta = vez && CART_ID_OK(_id);
 		if (vez)
-			etapa("  Sem resposta, esperando mais");
-		VSync(vez ? 170 : 20);
+			etapa(volta ? "  Voltando do jogo" : "  Sem resposta, esperando mais");
+		VSync(vez && !volta ? 170 : 20);
 
 		int cd = CdInit();
 		etapa(cd ? "2 CD ok" : "2 CD: erro");
 
-		cart_modo_menu(1);
+		if (volta)
+			volta_do_jogo();
+		else
+			cart_modo_menu(1);
 		etapa("3 Modo menu ligado");
 
 		int e = cart_info(&_info);

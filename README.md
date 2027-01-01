@@ -77,8 +77,15 @@ confirma, papel de parede, ordem alfabética, protetor e ajuste de tela.
 Ao sair das opções com algo mudado, o menu pergunta se deve salvar no PSIO. Só com "sim" ele envia o
 comando 0x24, o mesmo do original, e lê de volta para conferir. É a única gravação que ele faz.
 
-Ainda não tem, do original: música, EXTDSP (só no início direto), modo USB, assistente inicial, troca do
+Ainda não tem, do original: música, outros modos de EXTDSP no início Direto, modo USB, assistente inicial, troca do
 nome de usuário, vídeo de abertura e atualização de firmware (esta, de propósito).
+
+## Voltar ao menu de dentro do jogo (IGR)
+
+Em Opções, ponha **Modo de início** em Direto e **Voltar ao menu (IGR)** em Sim. No jogo, segure
+L1+L2+R1+R2+Select+Start por meio segundo.
+O que não foi salvo no cartão de memória se perde. Aprovado num console com firmware 2.8, em alguns jogos; outros podem
+não aceitar.
 
 ## Licença
 

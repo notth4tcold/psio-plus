@@ -18,10 +18,11 @@ ln -s "$cartao/MENU.SYS" "$tmp/menu.bin"
 printf 'FILE "menu.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n' > "$tmp/menu.cue"
 mkdir -p "$aqui/config"
 # teclas: setas, X = X, C = bola, S = quadrado, D = triângulo, Enter = Start, Backspace = Select
-# Q/W = L1/R1, A/F = L2/R2
+# Q/W = L1/R1, A/F = L2/R2; no dualshock, O/P = L3/R3 e I = botão ANALOG
 # CONTROLE=dualshock usa um controle com vibração
 controle=${CONTROLE:-gamepad}
 g=-psx.input.port1.$controle
+[ "$controle" = dualshock ] && set -- $g.l3 "keyboard 0x0 18" $g.r3 "keyboard 0x0 19" $g.analog "keyboard 0x0 12" "$@"
 MEDNAFEN_HOME="$aqui/config" PSIO_SIM_CARTAO="$cartao" PSIO_SIM_ESTADO="$estado" PSIO_SIM_TMP="$tmp" \
 	"${MEDNAFEN:-$aqui/mednafen}" -force_module psx -psx.bios_na "$BIOS" -psx.bios_sanity 0 -psx.region_autodetect 0 \
 	-psx.region_default na -filesys.untrusted_fip_check 0 \

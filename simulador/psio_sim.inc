@@ -7,6 +7,8 @@
 //   PSIO_SIM_ESTADO  arquivo de 2048 bytes com o setor 2 (ver cartucho.py)
 //   PSIO_SIM_TMP     pasta para os .cue temporários
 //   PSIO_SIM_LENTO   ms que cada comando do cartucho e cada leitura demoram a mais
+//   PSIO_SIM_VOLTA_RUIM  ao sair de um jogo, só volta direito na tentativa N+1 ou com o 0x33(0),
+//                    como um console fez em 01/01/2027
 //   PSIO_SIM_DETALHE se existir, registra todos os comandos do CD
 //
 // Entra dentro de um namespace; os #include ficam por conta de aplicar.py.
@@ -29,6 +31,8 @@ static size_t arq_pos = 0;
 static uint32 arq_tam = 0;
 static std::string bloco;	// bytes recebidos em 1801 com o banco 1
 static std::vector<uint8> args;	// bytes recebidos em 1802 com o banco 0
+static bool jogou = false;
+static int ruim = 0;
 static bool modo_menu = false, midboot = false, reiniciar = false;
 static int resposta = -1;
 // 0x84 seguido de 0x21(1) ou 0x22: o PSIO sai de cena e o leitor do console está vazio.
@@ -251,6 +255,14 @@ static bool Comando(uint8 c)
   ;	// comando normal do CD
  else if(c == 0x27)
  {
+  // PSIO_SIM_VOLTA_RUIM=N: saindo de um jogo, os setores do menu só voltam depois de N tentativas
+  static const int volta_ruim = getenv("PSIO_SIM_VOLTA_RUIM") ? atoi(getenv("PSIO_SIM_VOLTA_RUIM")) : 0;
+  if(a && !modo_menu && jogou)
+   ruim = volta_ruim, jogou = false;
+  else if(a && !modo_menu && ruim > 0)
+   ruim--;
+  if(!a && disco != disco_menu)
+   jogou = true;
   modo_menu = a;
   Log("modo menu: %u", a);
  }
@@ -270,6 +282,11 @@ static bool Comando(uint8 c)
 	 fora = true;
 	 Log("fora do PSIO");
 	}
+	break;
+   case 0x33:
+	if(!a)
+	 ruim = 0;
+	Log("comando 33(%02x)", a);
 	break;
    case 0x84:
 	saindo = true;
@@ -375,7 +392,7 @@ static bool Resposta(uint8& v)
 // Chamado quando um setor de dados vai ser entregue ao console.
 static void Setor(uint8* s)
 {
- if(!Ativo() || !modo_menu)
+ if(!Ativo() || !modo_menu || ruim > 0)
   return;
  const int32 lba = AMSF_to_LBA(BCD_to_U8(s[12]), BCD_to_U8(s[13]), BCD_to_U8(s[14]));
  uint8* d = s + 24;
