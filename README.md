@@ -1,213 +1,225 @@
-![Psio Plus, um menu novo e aberto para o PSIO](site/img/banner.jpg)
+![Psio Plus, a new and open menu for the PSIO](site/img/en/banner.jpg)
 
 <h1 align="center">Psio Plus</h1>
 
-<p align="center">Menu novo e aberto para o PSIO, o cartucho que carrega jogos de PlayStation 1 pelo cartão SD.<br>Por <b>notth4tcold</b>, para a comunidade.<br>Em português, English, español e 日本語.</p>
+<p align="center"><b>English</b> · <a href="README.pt.md">Português</a></p>
 
-<p align="center"><a href="https://psio-plus.notth4tcold.com"><b>psio-plus.notth4tcold.com</b></a>: instale o menu e baixe as capas pelo navegador</p>
+<p align="center">A new and open menu for the PSIO, the cartridge that loads PlayStation 1 games from an SD card.<br>By <b>notth4tcold</b>, for the community.<br>In English, español, português and 日本語.</p>
+
+<p align="center"><a href="https://psio-plus.notth4tcold.com"><b>psio-plus.notth4tcold.com</b></a>: install the menu and download covers from your browser</p>
 
 <p align="center">
 <img alt="Menu 1.0.34" src="https://img.shields.io/badge/menu-1.0.34-78aaff">
 <img alt="Psio Plus Link 1.0.2" src="https://img.shields.io/badge/Link-1.0.2-5fd38a">
 <img alt="PSIO firmware 2.8" src="https://img.shields.io/badge/PSIO-firmware%202.8-9aa5b8">
-<img alt="Licença GPL 3" src="https://img.shields.io/badge/licen%C3%A7a-GPL%203-ffc24a">
+<img alt="GPL 3 license" src="https://img.shields.io/badge/license-GPL%203-ffc24a">
 </p>
 
-<p align="center"><img src="site/img/menu.gif" width="586" alt="O menu em uso: lista com capas, busca, detalhes do jogo e opções"></p>
+<p align="center"><img src="site/img/en/menu.gif" width="586" alt="The menu in use: list with covers, search, game details and options"></p>
 
 <table>
 <tr>
-<td width="50%"><img src="site/img/lista.png" alt="Lista de jogos com capa"><br><b>Lista com capas</b><br>Rápida com 10 ou com 1000 jogos.</td>
-<td width="50%"><img src="site/img/busca.png" alt="Busca"><br><b>Busca</b><br>Duas letras e a lista já diminui.</td>
+<td width="50%"><img src="site/img/en/lista.png" alt="Game list with cover"><br><b>List with covers</b><br>Fast with 10 games or 1000.</td>
+<td width="50%"><img src="site/img/en/busca.png" alt="Search"><br><b>Search</b><br>Two letters and the list already gets shorter.</td>
 </tr>
 <tr>
-<td><img src="site/img/detalhes.png" alt="Detalhes do jogo"><br><b>Detalhes do jogo</b><br>Região, discos e código, antes de abrir.</td>
-<td><img src="site/img/opcoes.png" alt="Opções"><br><b>Opções que se explicam</b><br>Cada uma diz na tela o que faz.</td>
+<td><img src="site/img/en/detalhes.png" alt="Game details"><br><b>Game details</b><br>Region, discs and code, before you open it.</td>
+<td><img src="site/img/en/opcoes.png" alt="Options"><br><b>Options that explain themselves</b><br>Each one says on screen what it does.</td>
 </tr>
 <tr>
-<td><img src="site/img/abrindo.png" alt="Abrindo um jogo"><br><b>Abre e volta</b><br>No modo Direto, L1+L2+R1+R2+Select+Start volta ao menu.</td>
-<td><img src="site/img/carregando.png" alt="Tela de carregamento"><br><b>Carrega as capas antes</b><br>Aperte um botão para pular.</td>
+<td><img src="site/img/en/abrindo.png" alt="Opening a game"><br><b>There and back</b><br>In Direct mode, L1+L2+R1+R2+Select+Start returns to the menu.</td>
+<td><img src="site/img/en/carregando.png" alt="Loading screen"><br><b>Loads the covers first</b><br>Press any button to skip.</td>
 </tr>
 </table>
 
-Os jogos e as capas destas fotos são inventados.
-
-## Em quatro idiomas
-
-<table>
-<tr>
-<td width="33%"><img src="site/img/en/opcoes.png" alt="Opções em inglês"><br>English</td>
-<td width="33%"><img src="site/img/es/opcoes.png" alt="Opções em espanhol"><br>Español</td>
-<td width="33%"><img src="site/img/ja/opcoes.png" alt="Opções em japonês"><br>日本語</td>
-</tr>
-</table>
-
-Na primeira vez, o menu pergunta o idioma; depois dá para trocar em Opções. O site segue o do navegador.
-Achou uma tradução ruim? Os textos ficam em [ferramentas/idiomas.txt](ferramentas/idiomas.txt) (menu) e [site/idiomas.txt](site/idiomas.txt) (site).
+The games and covers in these pictures are made up.
 
 > [!NOTE]
-> Não apaga nem grava firmware no PSIO. A única coisa que grava no cartucho são as opções, e só depois de você confirmar.
-> Testado num PlayStation Fat com PSIO de firmware 2.8; no firmware 2.7, só no simulador.
+> It never erases or writes firmware on the PSIO. The only thing it writes to the cartridge is your options, and only after you confirm.
+> Tested on a PlayStation Fat with a PSIO on firmware 2.8. Firmware 2.7 was tested only in the simulator.
 
-## Conquistas no PS1 de verdade
+## Getting started
 
-![Conquista aparecendo durante Crash Bandicoot](site/img/conquista.jpg)
+1. Put the PSIO SD card in your computer.
+2. Open [Card and covers](https://psio-plus.notth4tcold.com/cartao.html) in Chrome or Edge. It installs the menu, keeps the old one, and downloads the missing covers.
+3. **Eject the card** before removing it, put it back in the PSIO and turn on the console.
 
-O Psio Plus Link põe o console no Wi-Fi e mostra as conquistas do RetroAchievements durante o jogo, com aviso e som.
-Tudo se configura pelo menu, em Opções, Link:
+To go back, the same page restores the old menu.
 
-<img src="site/img/link.png" width="480" alt="Tela Link, com Wi-Fi, conta, aviso e som">
+![The Card and covers page](site/img/en/cartao.jpg)
 
-![Ligação: o PSXMemCard Gen2 no console, ligado por cabo à placa ESP32, e a placa num carregador](site/img/ligacao.svg)
+The page finds covers by the code of each game, and also takes your own images.
 
-Precisa de um PSXMemCard Gen2 e de uma placa ESP32-S3 N16R8. É experimental. Como funciona e como montar: [esp32/](esp32/README.md).
+## Achievements on a real PS1
 
-## Site: cartão e capas
+![An achievement popping up during Crash Bandicoot](site/img/conquista.jpg)
 
-![A página Cartão e capas](site/img/cartao.jpg)
+Psio Plus Link puts the console on your Wi-Fi and shows RetroAchievements while you play, with a notice and a sound.
+The notice title is still in Portuguese for now ("CONQUISTA" means "achievement").
+Everything is set up from the menu, in Options, Link:
 
-Abre o cartão SD no Chrome ou no Edge, instala o menu (e guarda o antigo), acha os jogos sem capa e baixa cada uma pelo código do
-jogo. Também aceita imagens suas. Para montar e abrir no seu computador: `./gerar.py` e depois `./esp32/instalar.py`.
+<img src="site/img/en/link.png" width="480" alt="The Link screen, with Wi-Fi, account, notice and sound">
 
-## O que o menu faz
+![Wiring: the PSXMemCard Gen2 in the console, connected by cable to the ESP32 board, and the board on a charger](site/img/en/ligacao.svg)
 
-| Botão na lista | Ação |
+You need a PSXMemCard Gen2 and an ESP32-S3 N16R8 board. It is experimental. To build it, follow the
+[Psio Plus Link page](https://psio-plus.notth4tcold.com/link.html). How it works inside: [esp32/](esp32/README.md) (in Portuguese).
+
+## Four languages
+
+<table>
+<tr>
+<td width="33%"><img src="site/img/opcoes.png" alt="Options in Portuguese"><br>Português</td>
+<td width="33%"><img src="site/img/es/opcoes.png" alt="Options in Spanish"><br>Español</td>
+<td width="33%"><img src="site/img/ja/opcoes.png" alt="Options in Japanese"><br>日本語</td>
+</tr>
+</table>
+
+The menu asks for your language the first time; you can change it later in Options. The site follows your browser.
+Found a bad translation? The texts are in [ferramentas/idiomas.txt](ferramentas/idiomas.txt) (menu) and [site/idiomas.txt](site/idiomas.txt) (site).
+Corrections are very welcome.
+
+## What the menu does
+
+| Button in the list | Action |
 |---|---|
-| X / Start | abrir detalhes / jogar direto |
-| Quadrado / Triângulo | busca / opções |
-| Bola | voltar à raiz ou limpar a busca |
-| Esq/Dir ou L1/R1; L2/R2 | página; letra anterior/seguinte |
+| X / Start | open details / play right away |
+| Square / Triangle | search / options |
+| Circle | back to the root, or clear the search |
+| Left/Right or L1/R1; L2/R2 | page; previous/next letter |
 
-Também tem: multidisco (`MULTIDISC.LST`), papel de parede (`WALLPAPER.BMP` na raiz, 320x240 a 320x256,
-24 bits), LibCrypt, CU2, aviso de patch em console PAL, cartão retirado, protetor de tela, sons,
-tela inicial do PS1 e informações do sistema.
+It also has: multi-disc (`MULTIDISC.LST`), wallpaper (`WALLPAPER.BMP` in the root, 320x240 to 320x256, 24-bit), LibCrypt,
+CU2, a patch warning on PAL consoles, removed card detection, screen saver, sounds, the PS1 home screen and system information.
 
-Opções, com os mesmos valores e posições do menu original: vídeo, varredura progressiva, região, modo de
-início, fastboot no jogo e ao ligar, animação de início, efeitos sonoros, vibração, cor, botão que
-confirma, papel de parede, ordem alfabética, protetor e ajuste de tela.
+Options, with the same values and positions as the original menu: video, progressive scan, region, start mode, fastboot in games
+and at power on, start animation, sound effects, vibration, color, confirm button, wallpaper, alphabetical order, screen saver
+and screen position.
 
-Ao sair das opções com algo mudado, o menu pergunta se deve salvar no PSIO. Só com "sim" ele envia o
-comando 0x24, o mesmo do original, e lê de volta para conferir. É a única gravação que ele faz.
+When you leave the options with something changed, the menu asks whether to save it to the PSIO. Only if you say yes does it send
+command 0x24, the same one the original uses, and read it back to check. That is the only thing it writes.
 
-Ainda não tem, do original: música, outros modos de EXTDSP no início Direto, modo USB, assistente inicial, troca do
-nome de usuário, vídeo de abertura e atualização de firmware (esta, de propósito).
+Still missing from the original: music, other EXTDSP modes in Direct start, USB mode, the first-run wizard, changing the user
+name, the opening video, and firmware updates (this one on purpose).
 
-## Voltar ao menu de dentro do jogo (IGR)
+## Back to the menu from inside a game (IGR)
 
-Em Opções, ponha **Modo de início** em Direto e **Voltar ao menu (IGR)** em Sim. No jogo, segure
-L1+L2+R1+R2+Select+Start por meio segundo.
-O que não foi salvo no cartão de memória se perde. Aprovado num console com firmware 2.8, em alguns jogos; outros podem
-não aceitar.
+In Options, set **Start mode** to Direct and **Return to menu (IGR)** to Yes. In the game, hold L1+L2+R1+R2+Select+Start for half
+a second. Anything not saved to the memory card is lost. It works on a console with firmware 2.8, in some games; others may not
+accept it.
 
-## Para quem quer compilar e testar
+## Building and testing
+
+The code comments and technical notes are in Portuguese. Questions in English are fine: open an
+[issue](https://github.com/notth4tcold/psio-plus/issues).
 
 <details>
-<summary><b>Gerar</b></summary>
+<summary><b>Build</b></summary>
 
-    ferramentas/preparar.sh   # uma vez: baixa o kit de compilação para sdk/
-    ./gerar.py                # cria saida/MENU.SYS
+    ferramentas/preparar.sh   # once: downloads the build kit to sdk/
+    ./gerar.py                # creates saida/MENU.SYS
 
-Precisa do `MENU.SYS` original do PSIO em `base-menu/`, ou de `--original CAMINHO`: os setores de licença
-(0 a 15) são copiados dele. Essa área é da Sony; para distribuir, publique o código, não a imagem.
+It needs the original PSIO `MENU.SYS` in `base-menu/`, or `--original PATH`: the license sectors (0 to 15) are copied from it.
+That area belongs to Sony; to share your version, publish the code, not the image.
 
 </details>
 
 <details>
-<summary><b>Capas pelo terminal</b></summary>
+<summary><b>Covers from the terminal</b></summary>
 
-Quem prefere o terminal pode pôr uma imagem na pasta de cada jogo e rodar:
+If you prefer the terminal, put an image in the folder of each game and run:
 
-    ./capas.py                       # acha o cartão sozinho
-    ./capas.py /caminho/do/cartao    # se houver mais de um
+    ./capas.py                  # finds the card by itself
+    ./capas.py /path/to/card    # if there is more than one
 
 </details>
 
 <details>
-<summary><b>Testar no console</b></summary>
+<summary><b>Test on the console</b></summary>
 
-1. Use de preferência outro cartão, com 2 ou 3 jogos em pastas. Se usar o mesmo, guarde antes o `MENU.SYS` original.
-2. Copie `saida/MENU.SYS` para a raiz. Não deixe `FIRMWARE.AFW`, `UPDATE.FPG` nem `RECOVERY.BIN` no cartão.
-3. Ligue e anote até onde foi:
+1. Preferably use another card, with 2 or 3 games in folders. If you use the same one, keep a copy of the original `MENU.SYS`.
+2. Copy `saida/MENU.SYS` to the root. Do not leave `FIRMWARE.AFW`, `UPDATE.FPG` or `RECOVERY.BIN` on the card.
+3. Eject the card, turn on the console and see how far it goes:
 
-| O que aparece | O que significa |
+| What you see | What it means |
 |---|---|
-| Tela do PSIO ou da Sony, sem o menu | O cartucho não aceitou ou não achou a imagem |
-| `1 Programa rodando` | Menu próprio funciona |
-| `5 ID do cartucho: 17 ok` (ou `0F` em firmware 2.7) | O cartucho responde aos comandos |
-| A lista de jogos aparece | O cartão é lido |
-| Capa ao abrir um jogo (BMP 24 bits, 80x84, na pasta) | Arquivos do cartão são lidos: base para fichas, vídeo e temas |
-| O jogo inicia com X | Início normal, igual ao do menu original |
-| O jogo inicia com Modo de início em Direto | Início direto, sem reiniciar o console |
+| The PSIO or Sony screen, without the menu | The cartridge did not accept or find the image, or the copy is incomplete |
+| The list of games | The cartridge answers and the card is read |
+| A cover when you open a game (24-bit BMP, 80x84, in its folder) | Files on the card are read |
+| The game starts with X | Normal start, the same as the original menu |
+| The game starts with Start mode on Direct | Direct start, without restarting the console |
 
-Se travar, a última linha numerada mostra a etapa. Para desfazer, recoloque o `MENU.SYS` original.
+If it hangs, tell us the last numbered line on screen. To undo it, put the original `MENU.SYS` back.
 
 </details>
 
 <details>
-<summary><b>Testar no emulador</b></summary>
+<summary><b>Test in the emulator</b></summary>
 
-Abra `saida/teste.cue` no DuckStation. Sem cartucho, aperte Start para o modo demo.
+Open `saida/teste.cue` in DuckStation. Without a cartridge, press Start for the demo mode.
 
 </details>
 
 <details>
-<summary><b>Pôr o site no ar</b></summary>
+<summary><b>Host the site</b></summary>
 
-Com o menu já gerado e o Docker instalado:
+With the menu already built and Docker installed:
 
-    make            # monta o site e sobe o container
-    make status     # mostra se está de pé
-    make validate   # confere a configuração e a resposta
+    make            # builds the site and starts the container
+    make status     # shows whether it is up
+    make validate   # checks the configuration and the answer
     make logs
-    make down       # tira do ar
+    make down       # takes it down
 
-Depois de mudar uma página ou o menu, rode `make` de novo. O container volta sozinho quando o computador liga, se o serviço do
-Docker estiver ativado (`systemctl enable docker`). A porta 8017
-atende em https, para o Cloudflare (Origin Rule para a 8017, modo SSL "Full"): ponha o
-seu endereço em `.env`, como `SITE_HOST=psio.exemplo.com`. Fora do `localhost`, o navegador só deixa
-gravar aparelhos e abrir o cartão em https.
+Run `make` again after changing a page or the menu. The container comes back by itself when the computer starts, as long as the
+Docker service is enabled (`systemctl enable docker`). Port 8017 answers in https, for Cloudflare (Origin Rule to 8017, SSL mode
+"Full"): put your address in `.env`, as in `SITE_HOST=psio.example.com`. Outside `localhost`, browsers only let a page write to
+devices and open the card over https.
+
+To just open it on your computer: `./gerar.py` and then `./esp32/instalar.py`.
 
 </details>
 
 <details>
-<summary><b>Pastas</b></summary>
+<summary><b>Folders</b></summary>
 
-| Onde | O que é |
+| Where | What it is |
 |---|---|
-| `src/` | o menu, em C |
-| `gerar.py` | compila e cria `saida/MENU.SYS` |
-| `capas.py` | prepara as capas do cartão; rode ao pôr jogos novos |
-| `site/` | as páginas: início, Psio Plus Link e cartão com capas; `esp32/instalar.py` monta em `saida/site/` |
-| `ferramentas/` | kit de compilação, letras, botões e traduções do menu |
-| `simulador/` | emulador adaptado que faz o papel do PSIO |
-| `testes/` | conferência dos comandos enviados ao cartucho |
-| `docs/` | [histórico](docs/historico.md), [notas técnicas](docs/tecnico.md) e desenhos do visual |
+| `src/` | the menu, in C |
+| `gerar.py` | builds and creates `saida/MENU.SYS` |
+| `capas.py` | prepares the covers on the card; run it when you add games |
+| `site/` | the pages: home, Psio Plus Link and card with covers; `esp32/instalar.py` puts them together in `saida/site/` |
+| `esp32/` | the program of the ESP32 board |
+| `ferramentas/` | build kit, fonts, buttons and menu translations |
+| `simulador/` | an emulator adapted to play the part of the PSIO |
+| `testes/` | checks the commands sent to the cartridge |
+| `docs/` | [history](docs/historico.md), [technical notes](docs/tecnico.md) and design drawings |
 
-Só no seu computador, fora do git: `base-menu/` (menu e firmware originais), `analise-rea/`, `sdk/` e `saida/`,
-com as versões antigas em `saida/versoes/`.
+Only on your computer, outside git: `base-menu/` (original menu and firmware), `analise-rea/`, `sdk/` and `saida/`, with older
+versions in `saida/versoes/`.
 
 </details>
 
-## Créditos
+## Credits
 
-| Projeto | De | O que devemos a ele |
+| Project | By | What we owe it |
 |---|---|---|
-| [sd2snes+](https://github.com/ludufre/sd2snes) | ludufre | a inspiração: mostrou, no Super Nintendo, como um menu da comunidade pode ser |
-| [PS1 Link](https://github.com/hudsonbrendon/ps1-link) | Hudson Brendon | a base do Psio Plus Link: as conquistas no PS1 e o programa do PSXMemCard Gen2, que usamos sem mudança |
-| [sd2psXtd](https://github.com/sd2psXtd/firmware) | equipe sd2psXtd | o programa aberto de cartão de memória sobre o qual o PS1 Link foi feito |
-| [RetroAchievements](https://retroachievements.org) | comunidade | as conquistas |
-| [psx-covers](https://github.com/xlenore/psx-covers) | xlenore | a coleção de capas que o site baixa |
-| [PSn00bSDK](https://github.com/Lameguy64/PSn00bSDK) | Lameguy64 | o kit com que o menu é feito |
-| [Mednafen](https://mednafen.github.io) | equipe Mednafen | o emulador que virou o nosso simulador |
-| [esptool-js](https://github.com/espressif/esptool-js) | Espressif | grava a placa ESP32 pelo navegador |
+| [sd2snes+](https://github.com/ludufre/sd2snes) | ludufre | the inspiration: it showed, on the Super Nintendo, what a community menu can be |
+| [PS1 Link](https://github.com/hudsonbrendon/ps1-link) | Hudson Brendon | the base of Psio Plus Link: achievements on the PS1, and the PSXMemCard Gen2 program, which we use unchanged |
+| [sd2psXtd](https://github.com/sd2psXtd/firmware) | the sd2psXtd team | the open memory card program PS1 Link was built on |
+| [RetroAchievements](https://retroachievements.org) | the community | the achievements |
+| [psx-covers](https://github.com/xlenore/psx-covers) | xlenore | the cover collection the site downloads from |
+| [PSn00bSDK](https://github.com/Lameguy64/PSn00bSDK) | Lameguy64 | the kit the menu is made with |
+| [Mednafen](https://mednafen.github.io) | the Mednafen team | the emulator that became our simulator |
+| [esptool-js](https://github.com/espressif/esptool-js) | Espressif | writes to the ESP32 board from the browser |
 
-## Licença
+## License
 
-Psio Plus é software livre, sob a [GPL 3](LICENSE): pode usar, mudar e distribuir, desde que o código da sua versão
-também seja aberto. Exceções:
+Psio Plus is free software under the [GPL 3](LICENSE): use it, change it and share it, as long as the code of your version is
+open too. Exceptions:
 
-- `ferramentas/letras.txt` deriva da Liberation Sans, e `letras-ja.txt`, da Noto Sans CJK JP; as duas seguem a [SIL OFL 1.1](ferramentas/letras-LICENSE.txt).
-- `simulador/psio_sim.inc` segue a GPL 2 ou posterior, a mesma do Mednafen.
+- `ferramentas/letras.txt` comes from Liberation Sans, and `letras-ja.txt` from Noto Sans CJK JP; both follow the
+  [SIL OFL 1.1](ferramentas/letras-LICENSE.txt).
+- `simulador/psio_sim.inc` follows the GPL 2 or later, the same as Mednafen.
 
-O menu usa as bibliotecas do [PSn00bSDK](https://github.com/Lameguy64/PSn00bSDK), que tem licença própria.
-Projeto independente, sem ligação com a Sony nem com a Cybdyn Systems. PlayStation e PSIO são marcas dos seus donos.
+The menu uses the [PSn00bSDK](https://github.com/Lameguy64/PSn00bSDK) libraries, which have their own license.
+An independent project, not affiliated with Sony or Cybdyn Systems. PlayStation and PSIO are trademarks of their owners.
