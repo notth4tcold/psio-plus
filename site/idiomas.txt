@@ -1285,3 +1285,8 @@ Actualizar a {0}
 <b>Antes de sacar la tarjeta, expúlsala en el sistema</b> y espera a que diga que puedes quitarla. Si no, la grabación puede quedar a medias y el menú no abrirá en la consola.
 <b>カードを抜く前に、パソコンで取り出しの操作をしてください。</b>安全に取り外せると表示されるまで待ちます。そうしないと書き込みが途中で終わり、本体でメニューが開かないことがあります。
 
+O cartão saiu. Para mexer nele de novo, abra-o outra vez.
+The card is out. To change it again, open it once more.
+La tarjeta ya salió. Para modificarla de nuevo, ábrela otra vez.
+カードが外れました。もう一度使うには、開き直してください。
+

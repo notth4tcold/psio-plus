@@ -61,6 +61,10 @@ def textos(destino: Path):
             shutil.copytree(f, destino / f.name, dirs_exist_ok=True)
         else:
             shutil.copy(f, destino / f.name)
+    # cada mudança num .js ou .css muda o endereço dele: o navegador não fica com o antigo guardado
+    for pagina in destino.glob("*.html"):
+        pagina.write_text(re.sub(r'((?:src|href)=")([\w-]+\.(?:js|css))"', lambda m: '%s%s?v=%s"' % (
+            m[1], m[2], hashlib.sha256((destino / m[2]).read_bytes()).hexdigest()[:10]), pagina.read_text()))
     # o menu vai sem os setores 0 a 15, que são da Sony: a página os tira do MENU.SYS que a pessoa já tem
     menu, quer = RAIZ / "saida/MENU.SYS", versao(RAIZ / "src/main.c", "VERSAO")
     if not menu.exists() or f"version {quer}".encode() not in b"".join(

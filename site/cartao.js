@@ -367,6 +367,17 @@ $('menu-voltar').onclick = () => ocupado(async () => {
   dizer('diz-menu', T('Pronto: o menu antigo voltou. Ejete antes de tirar.'), 'bom');
 });
 
+// Ejetado, o cartão some daqui: a faixa amarela já cumpriu o papel dela.
+setInterval(async () => {
+  if (!raiz || trabalhando || $('ejete').hidden) return;
+  try { await raiz.getFileHandle('MENU.SYS'); } catch (e) {
+    if (e.name !== 'NotFoundError' || trabalhando) return;
+    raiz = null;
+    $('ejete').hidden = $('aberto').hidden = true;
+    dizer('diz-abrir', T('O cartão saiu. Para mexer nele de novo, abra-o outra vez.'), 'bom');
+  }
+}, 2000);
+
 /* Botões */
 
 $('abrir').onclick = () => ocupado(async () => {

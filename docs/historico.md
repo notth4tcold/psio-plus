@@ -257,7 +257,9 @@ cabeçalho (modo 0xA0), interrupções reconhecidas com 7, sem o 0x40 do kit e `
 
 - No Wi-Fi, Triângulo apaga da placa a rede e a senha, depois de confirmar. Com a placa na versão anterior, o menu pede para atualizar.
 - Na lista, o troféu vem antes do Wi-Fi: dourado com a conta ligada, e o Wi-Fi verde quando conectado.
-- No emulador, com placa nova e antiga. No console (2027-01-02): menu aprovado.
+- No emulador, com placa nova e antiga. No console e na placa de verdade (2027-01-02): aprovados, com o esquecer a rede.
 - Site: quando há menu ou programa da placa mais novo, a página diz "Atualização disponível" e o botão diz "Atualizar".
 - O cartão saiu do leitor sem ejetar logo depois da atualização pela página, e o MENU.SYS ficou pela metade: o console travou ao abrir. O reparo do
   sistema de arquivos achou o menu inteiro, solto. A página agora mostra um aviso grande para ejetar, assim que começa a gravar.
+- O Cloudflare manda o navegador guardar `.js` e `.css` por 4 horas, e a página ficava com o programa antigo. O endereço deles agora muda a cada versão.
+- Atualização do menu pela página, com cartão de verdade (2027-01-02): 1.0.32 para 1.0.34, conferida byte a byte e aprovada no console. A faixa amarela some quando o cartão é ejetado.
