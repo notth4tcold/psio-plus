@@ -245,9 +245,19 @@ cabeçalho (modo 0xA0), interrupções reconhecidas com 7, sem o 0x40 do kit e `
 - `make` monta o site e sobe um container (Caddy) que volta com o computador. De fora: Cloudflare, Origin Rule e roteador na porta 8017.
 - O Cloudflare exige https até a origem (525 sem ele); basta o certificado feito pelo próprio Caddy, no modo "Full". Em "Full (strict)" daria 526.
 - Segurança: o site é só arquivos, sem banco nem formulário. CSP que só aceita programa do próprio site, container sem privilégios e só de leitura.
-- Psio Plus Link 1.0.1: desligados o servidor web e a atualização pela rede, que vinham do PS1 Link sem senha. Compila; em placa de verdade: não testado.
+- Psio Plus Link 1.0.1: desligados o servidor web e a atualização pela rede, que vinham do PS1 Link sem senha. Na placa de verdade (2027-01-02): instalada pela página do site; Wi-Fi e conquistas funcionando.
 
 ## 1.0.33: senha escondida
 
 - As senhas do Wi-Fi e da conta aparecem com asteriscos. Select mostra e esconde, e o olho no campo diz como está.
-- No emulador, conectando com a senha escondida. No console: não testado.
+- No emulador, conectando com a senha escondida. No console (2027-01-02): aprovada.
+- Conquista zerada no site só volta a valer ao reabrir o jogo: a placa pergunta ao site o que já foi ganho quando o jogo começa.
+
+## 1.0.34 e Psio Plus Link 1.0.2: esquecer a rede
+
+- No Wi-Fi, Triângulo apaga da placa a rede e a senha, depois de confirmar. Com a placa na versão anterior, o menu pede para atualizar.
+- Na lista, o troféu vem antes do Wi-Fi: dourado com a conta ligada, e o Wi-Fi verde quando conectado.
+- No emulador, com placa nova e antiga. No console (2027-01-02): menu aprovado.
+- Site: quando há menu ou programa da placa mais novo, a página diz "Atualização disponível" e o botão diz "Atualizar".
+- O cartão saiu do leitor sem ejetar logo depois da atualização pela página, e o MENU.SYS ficou pela metade: o console travou ao abrir. O reparo do
+  sistema de arquivos achou o menu inteiro, solto. A página agora mostra um aviso grande para ejetar, assim que começa a gravar.

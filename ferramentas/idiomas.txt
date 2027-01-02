@@ -591,6 +591,26 @@ Abierta
 {XIS} Conectar   {QUADRADO} Buscar   {BOLA} Volver
 {XIS} 接続   {QUADRADO} 検索   {BOLA} 戻る
 
+{XIS} Conectar {QUADRADO} Procurar {TRIANGULO} Esquecer {BOLA} Voltar
+{XIS} Connect {QUADRADO} Search {TRIANGULO} Forget {BOLA} Back
+{XIS} Conectar {QUADRADO} Buscar {TRIANGULO} Olvidar {BOLA} Volver
+{XIS} 接続 {QUADRADO} 検索 {TRIANGULO} 削除 {BOLA} 戻る
+
+Esquecer a rede do Wi-Fi?
+Forget the Wi-Fi network?
+¿Olvidar la red Wi-Fi?
+Wi-Fiの設定を削除しますか?
+
+Para voltar a ela, será preciso a senha.
+You will need the password to use it again.
+Para volver a usarla hará falta la clave.
+もう一度使うにはパスワードが必要です。
+
+Atualize o ESP32 para esquecer a rede
+Update the ESP32 to forget the network
+Actualiza el ESP32 para olvidar la red
+ESP32を更新すると削除できます
+
 {QUADRADO} Procurar   {BOLA} Voltar
 {QUADRADO} Search   {BOLA} Back
 {QUADRADO} Buscar   {BOLA} Volver

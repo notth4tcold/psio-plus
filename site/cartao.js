@@ -32,6 +32,7 @@ async function listar(pasta) {
 const bytes = async (arquivo, de = 0, ate = arquivo.size) => new Uint8Array(await arquivo.slice(de, ate).arrayBuffer());
 
 async function gravar(pasta, nome, dados) {
+  $('ejete').hidden = false; // "Pronto" aqui não garante que o sistema já terminou de escrever
   const a = await (await pasta.getFileHandle(nome, { create: true })).createWritable();
   try { await a.write(dados); } catch (e) { await a.abort().catch(() => {}); throw e; }
   await a.close();
@@ -318,11 +319,14 @@ const licenca_boa = d => d.length === 16 * SETOR && /^\s*Licensed\s+by/.test(new
 async function menu_ver() {
   const a = await achar(raiz, 'MENU.SYS'), capas = (await listar(raiz)).find(e => e.kind === 'directory' && e.name.toUpperCase() === 'CAPAS');
   const f = await a.getFile(), v = f.size < 8 << 20 ? menu_versao(await bytes(f)) : ''; // o original tem 83 MB
+  const numero = x => +x.split('.')[2], novo = !!v && numero(versoes.menu) > numero(v);
+  $('menu-novo').hidden = !novo;
   $('menu-voltar').hidden = !(capas && v && await achar(capas, ANTIGO));
   $('menu-estado').textContent = !v ? T('O cartão está com outro menu. O Psio Plus {0} entra no lugar dele, e o antigo fica guardado no cartão.', versoes.menu)
     : v === versoes.menu ? T('O cartão já está com o Psio Plus {0}, a versão desta página.', v)
+    : novo ? T('O Psio Plus {0} já pode ser instalado. O seu cartão está com o {1}. Jogos, capas e opções não mudam.', versoes.menu, v)
     : T('O cartão está com o Psio Plus {0}. Esta página tem o {1}.', v, versoes.menu);
-  $('menu-instalar').textContent = !v ? T('Instalar o Psio Plus {0}', versoes.menu) : v === versoes.menu ? T('Instalar de novo') : T('Trocar pelo {0}', versoes.menu);
+  $('menu-instalar').textContent = !v ? T('Instalar o Psio Plus {0}', versoes.menu) : v === versoes.menu ? T('Instalar de novo') : novo ? T('Atualizar para o {0}', versoes.menu) : T('Trocar pelo {0}', versoes.menu);
   return { a, f, v, capas };
 }
 

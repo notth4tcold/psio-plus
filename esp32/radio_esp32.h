@@ -2,6 +2,7 @@
 // Entra no main.cpp do PS1 Link pelo remendo 0001. Testado só na compilação, nunca num ESP32.
 #pragma once
 #include <Arduino.h>
+#include <Preferences.h>
 #include <WiFi.h>
 #include "esp_wifi.h"
 #include "menu_link.h"
@@ -70,6 +71,21 @@ struct RadioEsp32 final : Radio {
             return CV_CONECTADO;
         }
         return nome.empty() ? CV_SEM_REDE : menu_ligando ? CV_CONECTANDO : CV_NAO_ACHOU;
+    }
+
+    void esquecer() override {
+        menu_usa_radio = true;
+        tentando = voltar = false;
+        resultado = CV_SEM_REDE;
+        WiFi.setAutoReconnect(false);
+        WiFi.disconnect();
+        wifi_config_t nada = {};
+        esp_wifi_set_config(WIFI_IF_STA, &nada);   // vai para a memória da placa, no lugar da rede e da senha
+        antiga = nada;
+        Preferences prefs;
+        prefs.begin("wifi", false);
+        prefs.remove("ap");
+        prefs.end();
     }
 
     void caiu(uint8_t porque) { motivo = porque; }

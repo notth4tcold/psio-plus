@@ -7,8 +7,8 @@
 <p align="center"><a href="https://psio-plus.notth4tcold.com"><b>psio-plus.notth4tcold.com</b></a>: instale o menu e baixe as capas pelo navegador</p>
 
 <p align="center">
-<img alt="Menu 1.0.33" src="https://img.shields.io/badge/menu-1.0.33-78aaff">
-<img alt="Psio Plus Link 1.0.1" src="https://img.shields.io/badge/Link-1.0.1-5fd38a">
+<img alt="Menu 1.0.34" src="https://img.shields.io/badge/menu-1.0.34-78aaff">
+<img alt="Psio Plus Link 1.0.2" src="https://img.shields.io/badge/Link-1.0.2-5fd38a">
 <img alt="PSIO firmware 2.8" src="https://img.shields.io/badge/PSIO-firmware%202.8-9aa5b8">
 <img alt="Licença GPL 3" src="https://img.shields.io/badge/licen%C3%A7a-GPL%203-ffc24a">
 </p>

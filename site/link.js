@@ -153,7 +153,7 @@ $('esp-ver').onclick = () => esp_ocupado(async () => {
   if (!r.v) return esp_diz(T('Não achei o Psio Plus Link nesta placa. Clique em Instalar ou atualizar.'), 'ruim');
   const nosso = r.v.nome === 'Psio Plus Link', atual = nosso && r.v.versao === versoes.esp;
   esp_diz(atual ? T('A placa está com o Psio Plus Link {0}, a versão desta página. Não precisa atualizar.', r.v.versao)
-    : T('A placa está com o {0}. Esta página tem o Psio Plus Link {1}: clique em Instalar ou atualizar.', r.v.nome + ' ' + r.v.versao, versoes.esp), atual ? 'bom' : '');
+    : T('Atualização disponível: Psio Plus Link {1}. A placa está com o {0}. Clique em Instalar ou atualizar.', r.v.nome + ' ' + r.v.versao, versoes.esp), atual ? 'bom' : '');
 });
 
 $('esp-limpar').onclick = () => esp_ocupado(async () => {

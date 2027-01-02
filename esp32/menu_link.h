@@ -28,6 +28,7 @@ struct Radio {
 	virtual bool achadas(std::vector<Rede> &redes) = 0;             // false enquanto procura
 	virtual void conectar(const std::string &rede, const std::string &senha) = 0;
 	virtual int  estado(std::string &rede, int &sinal, uint8_t ip[4]) = 0; // CV_SEM_REDE...
+	virtual void esquecer() = 0;
 };
 
 class MenuLink {
@@ -119,6 +120,9 @@ private:
 				return "\1";
 			case CV_SAIR:
 				conta.sair();
+				return "\1";
+			case CV_ESQUECER:
+				radio.esquecer();
 				return "\1";
 		}
 		return "";

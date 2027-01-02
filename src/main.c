@@ -18,7 +18,7 @@
 #include "idiomas.h"
 
 #define NOME      "Psio Plus"
-#define VERSAO    "1.0.33" // o último número sobe a cada versão
+#define VERSAO    "1.0.34" // o último número sobe a cada versão
 #define AUTORIA   "by notth4tcold"
 #define LARG      320
 #define ALT       240
@@ -2618,11 +2618,11 @@ static void tela_wifi(void) {
 	static RedeWifi redes[32];
 	static const char *const estados[] = { N_("Nenhuma rede configurada"), N_("Conectando..."), N_("Conectado"), N_("Senha errada"),
 		N_("Rede não encontrada"), N_("Não deu para conectar") };
-	enum { VER, PROCURAR, LISTAR, ENVIAR_REDE, ENVIAR_SENHA } fase = VER;
+	enum { VER, PROCURAR, LISTAR, ENVIAR_REDE, ENVIAR_SENHA, ESQUECER } fase = VER;
 	const int linhas = 8;
 	char senha[CV_SENHA_MAX + 1] = "", nome[CV_REDE_MAX + 1], atual[CV_REDE_MAX + 1] = "", l[64];
 	uint8_t ip[4] = { 0 };
-	int total = 0, s = 0, topo = 0, procurou = 0, estado = -1, avisado = -1, sinal = 0, erro = 0, espera = 0, tentou = 0;
+	int total = 0, s = 0, topo = 0, procurou = 0, estado = -1, avisado = -1, sinal = 0, erro = 0, espera = 0, tentou = 0, antigo = 0;
 
 	som_tocar(SOM_ABRIR);
 	esp_iniciar();
@@ -2688,6 +2688,11 @@ static void tela_wifi(void) {
 				avisado = -1;
 				tentou = 1;
 				fase = VER;
+			} else if (fase == ESQUECER) {
+				antigo = !n; // a placa não conhece o pedido
+				som_tocar(antigo ? SOM_ERRO : SOM_ABRIR);
+				fase = VER;
+				espera = 90;
 			}
 		}
 		// o próximo pedido: 0,5 s depois, ou já
@@ -2702,12 +2707,14 @@ static void tela_wifi(void) {
 				esp_pedir(CV_REDES, &de, 1);
 			else if (fase == ENVIAR_REDE)
 				esp_pedir(CV_REDE, redes[s].nome, strlen(redes[s].nome));
+			else if (fase == ESQUECER)
+				esp_pedir(CV_ESQUECER, 0, 0);
 			else
 				esp_pedir(CV_SENHA, senha, strlen(senha));
 		}
 
-		int ocupado = fase == ENVIAR_REDE || fase == ENVIAR_SENHA, lista = procurou == 2 && !erro;
-		if (b & (PAD_CIRCLE | PAD_TRIANGLE))
+		int ocupado = fase >= ENVIAR_REDE, lista = procurou == 2 && !erro, guardada = lista && estado > CV_SEM_REDE && estado != CV_CONECTANDO;
+		if (b & PAD_CIRCLE)
 			break;
 		if (erro) {
 			if (b & (PAD_CROSS | PAD_SQUARE)) {
@@ -2726,6 +2733,13 @@ static void tela_wifi(void) {
 				fase = PROCURAR;
 				procurou = 1;
 				espera = 90;
+			} else if ((b & PAD_TRIANGLE) && guardada) {
+				antigo = 0;
+				if (confirmar(T("Esquecer a rede do Wi-Fi?"), T("Para voltar a ela, será preciso a senha."))) {
+					fase = ESQUECER;
+					espera = 90;
+				}
+				continue;
 			}
 			if ((b & PAD_CROSS) && total) {
 				rede_mostrar(nome, redes[s].nome);
@@ -2756,6 +2770,8 @@ static void tela_wifi(void) {
 		janela(10, 38, 300, 32);
 		if (ocupado)
 			texto_em(17, 43, T("Enviando ao ESP32..."), AMARELO);
+		else if (antigo)
+			texto_em(17, 43, T("Atualize o ESP32 para esquecer a rede"), AMARELO);
 		else
 			texto_em(17, 43, estado < 0 ? T("Falando com o ESP32...") : T(estados[estado]), estado == CV_CONECTADO ? BRANCO : AMARELO);
 		if (estado == CV_CONECTADO && !ocupado) {
@@ -2793,7 +2809,7 @@ static void tela_wifi(void) {
 			int h = linhas * PASSO * linhas / total;
 			caixa(306, 78 + (linhas * PASSO - h) * topo / (total - linhas), 2, h, 86, 98, 125);
 		}
-		rodape(lista && total ? T(B_XIS " Conectar   " B_QUADRADO " Procurar   " B_BOLA " Voltar") : lista ? T(B_QUADRADO " Procurar   " B_BOLA " Voltar") : T(B_BOLA " Voltar"));
+		rodape(guardada ? T(B_XIS " Conectar " B_QUADRADO " Procurar " B_TRIANGULO " Esquecer " B_BOLA " Voltar") : lista && total ? T(B_XIS " Conectar   " B_QUADRADO " Procurar   " B_BOLA " Voltar") : lista ? T(B_QUADRADO " Procurar   " B_BOLA " Voltar") : T(B_BOLA " Voltar"));
 		quadro();
 	}
 	memset(senha, 0, sizeof(senha));
@@ -3324,15 +3340,14 @@ static void link_vigiar(void) {
 	}
 }
 
-static void icone(int x, int y, const uint16_t *d, int linhas, int aceso) {
-	const uint8_t *c = _rgb[_op.cor];
+static void icone(int x, int y, const uint16_t *d, int linhas, const uint8_t *c) {
 	for (int j = 0; j < linhas; j++)
 		for (int i = 0; i < 11; i++) {
 			int n = 0;
 			while (i + n < 11 && d[j] >> (10 - i - n) & 1)
 				n++;
 			if (n)
-				caixa(x + i, y + j, n, 1, aceso ? c[0] : 62, aceso ? c[1] : 70, aceso ? c[2] : 88);
+				caixa(x + i, y + j, n, 1, c[0], c[1], c[2]);
 			i += n;
 		}
 }
@@ -3341,10 +3356,12 @@ static void icone(int x, int y, const uint16_t *d, int linhas, int aceso) {
 static int link_desenhar(int fim) {
 	static const uint16_t rede[]  = { 0x0f8, 0x306, 0x471, 0x18c, 0x070, 0x088, 0x020 };
 	static const uint16_t trofeu[] = { 0x1fc, 0x3fe, 0x2fa, 0x2fa, 0x1fc, 0x0f8, 0x070, 0x020, 0x0f8 };
+	static const uint8_t apagado[] = { 62, 70, 88 }, verde[] = { 111, 214, 138 }, ouro[] = { 255, 200, 60 };
 	if (!_tem_link)
 		return fim;
-	icone(fim - 11, 20, trofeu, 9, _tem_rede && _tem_conta);
-	icone(fim - 27, 21, rede, 7, _tem_rede);
+	// o troféu fica longe do "1 / 77", para não parecer que são as conquistas do jogo
+	icone(fim - 27, 20, trofeu, 9, _tem_rede && _tem_conta ? ouro : apagado);
+	icone(fim - 11, 21, rede, 7, _tem_rede ? verde : apagado);
 	return fim - 27;
 }
 

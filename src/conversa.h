@@ -29,6 +29,7 @@ enum {
 	CV_USUARIO,    // nome: guarda para o CV_ENTRAR -> 1
 	CV_ENTRAR,     // senha da conta; o ESP32 a troca por uma chave e não a guarda -> 1 se aceitou
 	CV_SAIR,       // esquece a conta -> 1
+	CV_ESQUECER,   // esquece a rede do Wi-Fi -> 1; antes do Psio Plus Link 1.0.2, resposta vazia
 };
 
 enum { CV_CONTA_NENHUMA, CV_CONTA_ENTRANDO, CV_CONTA_LIGADA, CV_CONTA_RECUSADA, CV_CONTA_SEM_RESPOSTA };

@@ -880,10 +880,10 @@ The board has Psio Plus Link {0}, the version on this page. No need to update.
 La placa tiene Psio Plus Link {0}, la versión de esta página. No hace falta actualizar.
 基板はPsio Plus Link {0}で、このページと同じ版です。更新は不要です。
 
-A placa está com o {0}. Esta página tem o Psio Plus Link {1}: clique em Instalar ou atualizar.
-The board has {0}. This page has Psio Plus Link {1}: click Install or update.
-La placa tiene {0}. Esta página tiene Psio Plus Link {1}: haz clic en Instalar o actualizar.
-基板は{0}です。このページの版はPsio Plus Link {1}です。「インストールまたは更新」を押してください。
+Atualização disponível: Psio Plus Link {1}. A placa está com o {0}. Clique em Instalar ou atualizar.
+Update available: Psio Plus Link {1}. The board has {0}. Click Install or update.
+Actualización disponible: Psio Plus Link {1}. La placa tiene {0}. Haz clic en Instalar o actualizar.
+新しいバージョンがあります: Psio Plus Link {1}。基板は{0}です。「インストールまたは更新」を押してください。
 
 O Wi-Fi e a conta desta placa também serão apagados.
 The Wi-Fi and account on this board will also be erased.
@@ -1264,4 +1264,24 @@ Pronto. Capas no cartão: {0}. Ejete antes de tirar.
 Done. Covers on the card: {0}. Eject it before removing it.
 Listo. Carátulas en la tarjeta: {0}. Expúlsala antes de sacarla.
 完了しました。カードの画像: {0}件。取り出しの操作をしてから抜いてください。
+
+Atualização disponível
+Update available
+Actualización disponible
+新しいバージョンがあります
+
+O Psio Plus {0} já pode ser instalado. O seu cartão está com o {1}. Jogos, capas e opções não mudam.
+Psio Plus {0} is ready to install. Your card has {1}. Games, covers and options stay the same.
+Psio Plus {0} ya se puede instalar. Tu tarjeta tiene el {1}. Los juegos, las carátulas y las opciones no cambian.
+Psio Plus {0}に更新できます。カードは{1}です。ゲーム、画像、設定は変わりません。
+
+Atualizar para o {0}
+Update to {0}
+Actualizar a {0}
+{0}に更新
+
+<b>Antes de tirar o cartão, ejete-o no sistema</b> e espere ele dizer que pode remover. Sem isso, a gravação pode ficar pela metade e o menu não abre no console.
+<b>Before removing the card, eject it in your system</b> and wait until it says it is safe. Otherwise the writing may be left unfinished and the menu will not open on the console.
+<b>Antes de sacar la tarjeta, expúlsala en el sistema</b> y espera a que diga que puedes quitarla. Si no, la grabación puede quedar a medias y el menú no abrirá en la consola.
+<b>カードを抜く前に、パソコンで取り出しの操作をしてください。</b>安全に取り外せると表示されるまで待ちます。そうしないと書き込みが途中で終わり、本体でメニューが開かないことがあります。
 

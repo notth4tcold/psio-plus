@@ -53,6 +53,8 @@ struct RadioFalso final : Radio
   tentou = ms();
  }
 
+ void esquecer(void) override { rede.clear(); senha.clear(); }
+
  int estado(std::string& r, int& sinal, uint8_t ip[4]) override
  {
   r = rede;
