@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Psio Plus: um menu novo para o PSIO</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<nav><div><b>Psio Plus</b><a href="index.html" aria-current="page">Início</a><a href="link.html">Psio Plus Link</a><a href="cartao.html">Cartão e capas</a></div></nav>
+<div class="heroi"><div>
+<h1>Um menu novo para o seu PSIO</h1>
+<p>O <b>Psio Plus</b> é um menu aberto e gratuito para o PSIO, o cartucho que carrega jogos de PlayStation 1 pelo cartão SD. Feito pela comunidade, para a comunidade.</p>
+<div class="linha"><a class="botao" href="cartao.html">Instalar no cartão</a><a class="botao segundo" href="https://github.com/notth4tcold/psio-plus">Ver o código</a></div>
+</div><img src="img/lista.png" width="1172" height="960" alt="A lista de jogos do Psio Plus, com a capa do jogo escolhido ao lado"></div>
+<main class="largo">
+<div class="faixa"><div><h2>Sua coleção, com capas</h2><p>A lista anda rápido com 10 ou com 1000 jogos, e as capas carregam sem travar o controle.</p><p>Aperte X para ver a região, os discos e o código do jogo antes de abrir.</p></div><img src="img/detalhes.png" width="1172" height="960" alt="Detalhes de um jogo: capa, região e número de discos" loading="lazy"></div>
+<div class="faixa inv"><div><h2>Ache qualquer jogo</h2><p>Digite duas letras e a lista já diminui. Também dá para pular de letra em letra com L2 e R2.</p></div><img src="img/busca.png" width="1172" height="960" alt="A busca, com um teclado na tela" loading="lazy"></div>
+<div class="faixa"><div><h2>Conquistas no PS1 de verdade</h2><p>Com uma placa ESP32 e o PSXMemCard Gen2, o console entra no Wi-Fi e você ganha conquistas do <b>RetroAchievements</b> enquanto joga, com aviso e som na tela.</p><p><a href="link.html">Como montar o Psio Plus Link</a></p></div><img src="img/conquista.jpg" width="1170" height="864" alt="Aviso de conquista na tela durante Crash Bandicoot" loading="lazy"></div>
+<div class="faixa inv"><div><h2>Volte ao menu sem levantar</h2><p>No modo de início <b>Direto</b>, segure <b>L1 + L2 + R1 + R2 + Select + Start</b> e o jogo volta para a lista.</p></div><img src="img/abrindo.png" width="1172" height="960" alt="Um jogo sendo aberto, com a capa e a barra de andamento" loading="lazy"></div>
+<div class="faixa"><div><h2>Opções que se explicam</h2><p>Vídeo, região, modo de início, sons, cores e mais. Cada opção diz na tela o que faz.</p></div><img src="img/opcoes.png" width="1172" height="960" alt="A tela de opções, com a explicação da opção escolhida" loading="lazy"></div>
+<div class="faixa inv"><div><h2>Capas em um clique</h2><p>A página <a href="cartao.html">Cartão e capas</a> lê o seu cartão no navegador, baixa as capas que faltam e instala o menu. Só precisa do Chrome ou do Edge, no computador.</p></div><img src="img/cartao.jpg" width="1145" height="913" alt="A página Cartão e capas com uma coleção aberta" loading="lazy"></div>
+<div class="dupla">
+<section>
+<h2>Como começar</h2>
+<ol>
+<li>Tire o cartão SD do PSIO e ponha no computador.</li>
+<li>Abra <a href="cartao.html"><b>Cartão e capas</b></a>: a página instala o menu e baixa as capas que faltam.</li>
+<li>Devolva o cartão ao PSIO e ligue o console. Pronto!</li>
+<li>Quer Wi-Fi e conquistas? Siga a página <a href="link.html"><b>Psio Plus Link</b></a>.</li>
+</ol>
+</section>
+<section>
+<h2>É seguro?</h2>
+<p>O Psio Plus <b>não grava firmware</b> no PSIO: ele é só um arquivo no cartão SD. Para desfazer, a própria página devolve o menu antigo.
+No cartucho, ele só salva as suas opções, e pergunta antes.</p>
+<p class="fraco">Testado num PlayStation Fat com PSIO de firmware 2.8. No firmware 2.7 e em outros consoles, ainda falta testar: conte como foi no
+<a href="https://github.com/notth4tcold/psio-plus/issues">GitHub</a>.</p>
+</section>
+</div>
+
+<h2 class="titulo">Obrigado a quem abriu o caminho</h2>
+<ul class="creditos">
+<li><a href="https://github.com/ludufre/sd2snes"><b>sd2snes+</b></a><span>de ludufre</span><p>A inspiração do Psio Plus: mostrou, no Super Nintendo, como um menu da comunidade pode ser.</p></li>
+<li><a href="https://github.com/hudsonbrendon/ps1-link"><b>PS1 Link</b></a><span>de Hudson Brendon</span><p>A base do Psio Plus Link: as conquistas no PS1 e o programa que vai no PSXMemCard Gen2.</p></li>
+<li><a href="https://github.com/sd2psXtd/firmware"><b>sd2psXtd</b></a><span>da equipe sd2psXtd</span><p>O programa aberto de cartão de memória sobre o qual o PS1 Link foi feito.</p></li>
+<li><a href="https://retroachievements.org"><b>RetroAchievements</b></a><span>da comunidade</span><p>As conquistas dos jogos antigos.</p></li>
+<li><a href="https://github.com/xlenore/psx-covers"><b>psx-covers</b></a><span>de xlenore</span><p>A coleção de capas que a página baixa.</p></li>
+<li><a href="https://github.com/Lameguy64/PSn00bSDK"><b>PSn00bSDK</b></a><span>de Lameguy64</span><p>O kit aberto com que o menu é feito.</p></li>
+</ul>
+<p class="rodape">Psio Plus, por notth4tcold. Código aberto, GPL 3.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartão: menu, jogos e capas do Psio Plus</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<nav><div><b>Psio Plus</b><a href="index.html">Início</a><a href="link.html">Psio Plus Link</a><a href="cartao.html" aria-current="page">Cartão e capas</a></div></nav>
+<main class="largo">
+<h1>Cartão do PSIO</h1>
+<p class="fraco">Instale o menu e arrume as capas dos seus jogos. Tudo acontece no seu computador. Para baixar uma capa, só o código do jogo vai para a internet.</p>
+
+<section id="navegador" class="alerta" hidden>
+<h2>Abra em outro navegador</h2>
+<p>Este não consegue abrir o cartão. Use o <b>Chrome</b> ou o <b>Edge</b>, num computador.</p>
+</section>
+
+<section id="comeco">
+<p>Ponha o cartão SD do PSIO no computador, clique no botão e escolha <b>o cartão inteiro</b>, não uma pasta de dentro dele.</p>
+<div class="linha"><button id="abrir" type="button">Abrir o cartão</button></div>
+<p id="diz-abrir" class="diz" role="status"></p>
+<details id="linux" hidden><summary>No Linux, o Chrome recusa o cartão: "contains system files"</summary>
+<p>É por causa da pasta em que ele foi montado. Rode o comando abaixo no terminal, trocando <b>NOME</b> pelo nome do cartão, e escolha a pasta <b>PSIO</b> da sua pasta pessoal:</p>
+<pre>mkdir -p ~/PSIO &amp;&amp; sudo mount --bind "/run/media/$USER/NOME" ~/PSIO</pre>
+<p>No fim, antes de ejetar o cartão, desfaça com <code>sudo umount ~/PSIO</code>.</p></details>
+</section>
+
+<div id="aberto" hidden>
+<section>
+<h2>Menu</h2>
+<p id="menu-estado"></p>
+<div class="linha"><button id="menu-instalar" type="button">Instalar o Psio Plus</button><button id="menu-voltar" type="button" class="segundo" hidden>Voltar ao menu antigo</button></div>
+<p id="diz-menu" class="diz" role="status"></p>
+</section>
+
+<div class="barra">
+<div class="linha">
+<input id="busca" type="search" placeholder="Buscar jogo" aria-label="Buscar jogo">
+<select id="filtro" aria-label="Mostrar"><option value="">Todos</option><option value="sem">Sem capa</option><option value="nota">Com aviso</option></select>
+<button id="baixar" type="button" class="segundo">Baixar as capas que faltam</button>
+<button id="salvar" type="button">Salvar no cartão</button>
+</div>
+<progress id="barra" max="1" value="0" aria-label="Andamento" hidden></progress>
+<p id="diz" class="diz" role="status"></p>
+</div>
+<ul id="jogos"></ul>
+<p class="fraco">Para usar uma imagem sua, clique em <b>Escolher</b> ou arraste a imagem para cima do jogo. Nada muda no cartão até você clicar em <b>Salvar no cartão</b>.</p>
+<p class="fraco">As capas vêm do <a href="https://github.com/xlenore/psx-covers">psx-covers</a>, uma coleção da comunidade, pelo código de cada jogo.</p>
+</div>
+</main>
+<script type="module" src="cartao.js"></script>
+</body>
+</html>

@@ -118,12 +118,12 @@ cabeçalho (modo 0xA0), interrupções reconhecidas com 7, sem o 0x40 do kit e `
 
 - O menu passa a se chamar Psio+, com versão 1.0.N no lugar de TESTE N (`NOME`, `VERSAO` e `AUTORIA` em `src/main.c`).
   A cada versão sobe o último número.
-- Num console japonês (BIOS V3.0 NTSC-J), a TESTE 19 com "Fastboot no jogo" em "Não" abriu um jogo japonês com a abertura
+- Num console Fat, a TESTE 19 com "Fastboot no jogo" em "Não" abriu um jogo da mesma região com a abertura
   da Sony e parou no Memory Card com jogo de outra região.
 - "Não" agora só usa a abertura quando a região do disco (setor 4) é a do console (`abertura_da_sony`); os outros vão pelo
   fastboot. A explicação da opção diz a região do console, e a tela do jogo mostra "Abertura: Sony" ou "Só a do menu".
-- Não testado em consoles americanos e europeus: talvez aceitem jogos de outras regiões, mas a regra é a mesma para todos.
-- A escolha automática foi aprovada no console japonês em 2027-01-01, já na 1.0.22.
+- Não testado em consoles de outras regiões: talvez aceitem jogos de outras regiões, mas a regra é a mesma para todos.
+- A escolha automática foi aprovada no console em 2027-01-01, já na 1.0.22.
 - Pastas do projeto reorganizadas: o que estava em `menu-novo/` foi para a raiz. O `MENU.SYS` gerado continuou idêntico.
 
 ## 1.0.21: ajustes de texto
@@ -146,7 +146,7 @@ cabeçalho (modo 0xA0), interrupções reconhecidas com 7, sem o 0x40 do kit e `
 - Salva no byte 0x2E das opções, que os menus 2.6.28 e 2.7.19 não usam.
 - No simulador voltou ao menu em 2.7 e 2.8, e o jogo de teste não perdeu leituras do controle. Não medido no console: se o
   0x20(FFFF) traz o MENU.SYS de volta com um jogo rodando. Jogos que trocam o vetor de exceções ou usam essa memória não terão IGR.
-- No console (2.8, japonês), voltou ao menu no primeiro jogo; no segundo, não respondeu. Música e vídeos dos jogos ficaram mudos.
+- No console (firmware 2.8), voltou ao menu no primeiro jogo; no segundo, não respondeu. Música e vídeos dos jogos ficaram mudos.
 
 ## 1.0.24: som do CD no modo Direto
 
@@ -181,4 +181,49 @@ cabeçalho (modo 0xA0), interrupções reconhecidas com 7, sem o 0x40 do kit e `
 - Se o cartucho responde ao ID mas não entrega os dados, o menu manda logo 0x27(0), 0x27(1), 0x86(0), 0x33(0), 0x40(0) e 0x20(raiz)
   (`volta_do_jogo`), sem a espera longa. A tela com as respostas do cartucho continua, só para quando nada resolver.
 - Saiu da tela do jogo a linha "Sair (IGR)", que era só para o teste.
-- Aprovada no console japonês (firmware 2.8) em 2027-01-01.
+- Aprovada no console (firmware 2.8) em 2027-01-01.
+
+## 1.0.28 (em pesquisa, não publicada): Link, Wi-Fi e conquistas
+
+- Opções, Link: só abre com o ESP32 respondendo; senão diz o que falta. Dentro: Wi-Fi, conta do RetroAchievements, conquistas
+  no jogo, aviso no canto direito (ou no meio, ou nenhum) e som da conquista.
+- Wi-Fi: procura redes, pede a senha e conecta um ESP32 ligado ao cartão de memória (ver `esp32/`). Uma troca por
+  quadro, sem espera; a senha não passa pelo PSIO. Só no emulador, com cartão e ESP32 de mentira: senha certa e errada, rede
+  aberta, 30 redes, cartão na entrada 2, sem cartão, sem ESP32 e com mensagens estragadas. No console: não testado.
+- Não funciona se o controle só responder pela rotina da BIOS (plano B de `controle.c`): a tela diz que não achou o cartão.
+- Conquistas no jogo: o agente do PS1 Link junto do som do Direto e do IGR, num programa só (ver `esp32/README.md`). Desligada,
+  vai para a memória o mesmo programa da 1.0.27, byte a byte. Só no emulador, com um jogo de teste: duas conquistas, aviso na
+  tela, disco lendo sem erro, nenhum quadro perdido, IGR e segundo jogo. Com a tabela cheia, as conquistas valem sem o aviso.
+- Não dá no Midboot (o console reinicia), nem em jogo que troque o tratador da BIOS ou use essa parte da memória.
+- `esp32/instalar.py`: página que grava o ESP32 e entrega o arquivo do cartão de memória. Só a página foi testada, sem aparelhos.
+
+- No console (2027-01-02): página instaladora, Wi-Fi e login funcionaram. Crash Bandicoot ficou quase injogável e nenhuma conquista contava.
+
+## 1.0.29 e 1.0.30: conquistas no console
+
+- 1.0.29: ícones de Wi-Fi e troféu no alto da lista; luz da placa com cores; relatos a cada 2 a 8 quadros, e não em todos. Não
+  resolveu a lentidão.
+- A causa: o Crash liga o relógio 2 a uns 1000 avisos por segundo. A troca com o cartão, de até 2 ms, desistia a cada aviso e era
+  refeita umas 12 vezes por quadro. No emulador: 30 quadros por segundo sem conquistas, 11 a 16 com elas.
+- 1.0.30: uma tentativa por vez, e trocas de menos de 1 ms em jogo com relógio ligado. Voltou aos 30, com os relatos chegando.
+- O aviso aparecia como um risco em jogo de 30 quadros: a cópia agora vem sempre do quadro que está na tela.
+- As tabelas caíram para 2152 e 1272 bytes; o menu recusa um ESP32 com a versão antiga.
+- ESP32: sem rede própria e sem baixar os ícones antes da hora. Ele reiniciou duas vezes no meio do jogo; um teste da PSRAM achou um bit
+  trocado em mais de 9 mil passadas. Causa não confirmada (memória ou energia). Se reiniciar, retoma o jogo.
+- No console: Crash liso e a primeira conquista de verdade, sem reinício em mais de 7 minutos.
+
+## 1.0.31: som, aviso e luz
+
+- Aviso por 8 segundos, com quantas conquistas do jogo já foram ("CONQUISTA +2 1/46").
+- Três sons (Clássico, Moeda e Fanfarra) e três volumes, que tocam ao escolher. O menu escreve o som no residente (`res_som`).
+- Link, Luz da placa: quem guarda a escolha é o ESP32.
+- "Opções salvas" não esconde mais os ícones, e some em 4 segundos.
+- No emulador, com o jogo de teste e o Crash. No console (2027-01-02): aprovada.
+
+## Site e Psio Plus Link 1.0.0
+
+- A programação do ESP32 ganhou versão própria (`esp32/versao.h`), separada da do menu. A do PSXMemCard é a do PS1 Link, sem mudança nossa.
+- Site em `site/`: Início, Psio Plus Link (era a página instaladora) e Cartão e capas.
+- Psio Plus Link: instalador em português, com esptool-js. Atualiza sem apagar o Wi-Fi e a conta, e recusa placa de outro modelo.
+- Cartão e capas: instala o menu, guarda o antigo em `CAPAS/MENU-ANTIGO.SYS`, baixa capas do psx-covers pelo código do jogo, aceita imagens próprias e cria o MULTIDISC.LST.
+- Testado no Chrome com aparelhos e cartão simulados. Com placa e cartão de verdade: não testado.

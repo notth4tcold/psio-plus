@@ -11,7 +11,16 @@ original:                       # as 4 instruções que levam ao tratador da BIO
 res_novo:   .word 0             # 1 = firmware 2.8
 res_regiao: .word 0             # 'A', 'E' ou 'I': a do console
 	.word res_entrada
+	.globl res_igr
 res_igr:    .word 0             # 1 = vigiar o controle
+#ifdef CONQUISTAS
+	.globl res_porta
+res_porta:  .word 0             # 0 ou 0x2000: a entrada do cartão com o ESP32
+#ifdef SOM
+	.globl res_som
+res_som:    .space 44           # o som escolhido no menu: onda[8], ajuste da voz[6], notas[8] (ver som.c)
+#endif
+#endif
 
 res_entrada:
 	lui  $k0, %hi(guarda_k1)
@@ -33,10 +42,15 @@ res_entrada:
 	lui  $k0, 0x1f80
 	sh   $k1, 0x1daa($k0)
 
+#ifdef CONQUISTAS
+	mfc0 $k1, $13
+	nop
+#else
 	lui  $k0, %hi(res_igr)
 	lw   $k0, %lo(res_igr)($k0)
 	mfc0 $k1, $13
 	beqz $k0, sair
+#endif
 	andi $k1, 0x7c
 	bnez $k1, sair              # não é interrupção
 	lui  $k0, 0x1f80
@@ -73,7 +87,11 @@ res_entrada:
 	sw $2, 80($k0)
 	sw $3, 84($k0)
 	lui  $sp, %hi(res_pilha)
+#ifdef CONQUISTAS
+	jal  res_quadro
+#else
 	jal  res_vigiar
+#endif
 	addiu $sp, %lo(res_pilha)
 	lui  $k0, %hi(guarda)
 	addiu $k0, %lo(guarda)

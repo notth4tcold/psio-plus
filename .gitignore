@@ -9,7 +9,10 @@
 /src/fonte.h
 /simulador/mednafen
 /simulador/obra/
+/simulador/mednafen-fw
+/simulador/obra-fw/
 /simulador/config/
 /simulador/cartao/
 /simulador/estado.bin
 __pycache__/
+/esp32/obra/

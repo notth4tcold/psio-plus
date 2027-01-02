@@ -1,0 +1,659 @@
+diff --git a/firmware/src/link_core.h b/firmware/src/link_core.h
+index e735d00..51eb5da 100644
+--- a/firmware/src/link_core.h
++++ b/firmware/src/link_core.h
+@@ -17,6 +17,8 @@
+ // 0x83 is the agent described here, which takes 16 bytes down per frame. 0x82 took 8; 0x81 was the
+ // one before popups, with a larger table; 0x80 the first one, which took one address per command
+ // ({1, address}) and held 864 of them. Discs made with any of them still work.
++// 0x84 is that same agent inside Psio Plus (src/residente): it shares its corner with the menu's own
++// resident program and has a smaller table.
+ #pragma once
+ #include <stdint.h>
+ #include <stdlib.h>
+@@ -33,6 +35,12 @@ namespace ps1link {
+ // What fits in the agent's corner of kernel memory, in bytes of its table: each run of consecutive
+ // addresses costs 4 plus one per byte (first agent: 4 per byte, in 3456).
+ const unsigned TABLE_BYTES = 3440, RANGE_MAX = 64, TABLE_BYTES_V2 = 4096, TABLE_BYTES_V1 = 3456;
++const unsigned TABLE_BYTES_PLUS = 2152;   // AGENT_TABLE_BYTES in src/residente/agente.h
++const unsigned TABLE_BYTES_PLUS_SOUND = 1272;   // 0x85: the build that can play a sound, which takes some of the table's room
++const uint8_t FRAME_GAME_PLUS = 0x84, FRAME_GAME_PLUS_SOUND = 0x85, OP_SOUND = 7;
++inline unsigned table_bytes_of(uint8_t frame) {
++    return frame == FRAME_GAME_PLUS ? TABLE_BYTES_PLUS : frame == FRAME_GAME_PLUS_SOUND ? TABLE_BYTES_PLUS_SOUND : TABLE_BYTES;
++}
+ const unsigned IN_FLIGHT_MAX = 96;    // watched bytes on their way: at most 96 commands, 384 of the card's 1024 bytes
+ const unsigned BATCH_BYTES = 24;      // one "link <hex>" line stays inside one USB packet
+ const uint32_t STALL_MS = 2000;
+@@ -53,6 +61,7 @@ struct Mirror {
+     bool ranged = true;               // false: the first agent, one address per command
+     bool popups = true;               // false: an agent from before them
+     unsigned down = 16;               // bytes of commands the agent takes per frame
++    unsigned table = TABLE_BYTES;     // bytes the agent's table has, for the agents with popups
+     bool sorted = true;               // pending is in address order
+     unsigned table_used = 0;          // bytes of the agent's table taken by what has been sent
+     unsigned sent = 0;                // watched bytes handed to the card since the table was last emptied
+@@ -67,14 +76,15 @@ struct Mirror {
+     unsigned tidy_cost = 0;
+ 
+     // A new game: nothing is watched.
+-    void clear(bool with_ranges = true, bool with_popups = true, unsigned down_per_frame = 16) {
++    void clear(bool with_ranges = true, bool with_popups = true, unsigned down_per_frame = 16, unsigned table_bytes = TABLE_BYTES) {
+         *this = Mirror();
+         ranged = with_ranges;
+         popups = with_ranges && with_popups;
+         down = down_per_frame;
++        table = table_bytes;
+     }
+ 
+-    unsigned capacity() const { return !ranged ? TABLE_BYTES_V1 : popups ? TABLE_BYTES : TABLE_BYTES_V2; }
++    unsigned capacity() const { return !ranged ? TABLE_BYTES_V1 : popups ? table : TABLE_BYTES_V2; }
+     size_t watched() const { return address.size(); }
+ 
+     // Whatever the agent holds is no longer trusted (it restarted, or commands got lost), or its
+@@ -162,13 +172,17 @@ struct Mirror {
+     // Everything on the list is in the agent's table and has a value.
+     bool complete() const { return !resetting && unknown == 0 && pending.empty() && agent_count == sent; }
+ 
++    // How many of the console's frames a report stands for: the Psio Plus agent sends one only now and then, when
++    // something changed. All but the last of them had the memory of the report before. The other agents leave it at 1.
++    static unsigned elapsed_of(const uint8_t *data, size_t length) { return length < 3 ? 1 : ((data[2] >> 4) & 7) + 1; }
++
+     // One frame from the agent. True when what we hold is now exactly the watched memory as the
+     // console had it on that frame, which is the only time achievements may be judged.
+     bool frame(const uint8_t *data, size_t length, uint32_t now) {
+         if (length < 3 || data[0] >= 0x80) return false;
+         unsigned count = data[1] | (data[2] << 8);
+         bool partial = count & COUNT_PARTIAL;
+-        count &= COUNT_PARTIAL - 1;
++        count &= 0x0FFF;                             // bits 12-14: see elapsed_of()
+         if (resetting) {
+             if (!reset_sent || count != 0) return false;
+             resetting = false;                       // empty, as asked: from here on the table is ours
+@@ -255,6 +269,8 @@ struct Mirror {
+ const uint8_t OP_POPUP = 4, OP_POPUP_DATA = 5, OP_POPUP_SHOW = 6, POPUP_ICON = 0x80;
+ const unsigned POPUP_BYTES_ACROSS = 26, POPUP_ROWS = 18;   // 208 x 18 pixels, one bit each: 468 bytes
+ const unsigned POPUP_ICON_SIDE = 16, POPUP_ICON_BYTES = 32 + 128;   // sixteen colours, then four bits a pixel
++const unsigned POPUP_BYTES_ACROSS_CORNER = 20;             // Psio Plus: a narrower one for the top right corner
++const uint8_t POPUP_RIGHT = 0x80;                          // with the number of rows: in that corner instead of the middle
+ const unsigned POPUP_TABLE_BYTES = 632;                    // the agent keeps both at the end of its table: no popup while the table reaches there
+ const unsigned POPUP_TEXT_LEFT = 20;                       // the icon sits in the first columns, the text keeps clear of it
+ // Bytes of commands handed to the card at a time. The card reads its console once per pass of its
+@@ -263,8 +279,8 @@ const unsigned POPUP_TEXT_LEFT = 20;                       // the icon sits in t
+ // 848 bytes in 2.5 s; batches of 120 only made the Link wait on the card). From 1.5.2-link2 the card
+ // keeps 1024 bytes and takes five lines at once.
+ const unsigned POPUP_BATCH = 48, POPUP_BATCH_FAST = 120;
+-const unsigned POPUP_FRAMES = 240;                         // four seconds at 60 Hz
+-const uint32_t POPUP_MS = 5000;                            // by when it is surely gone, even at 50 Hz
++const unsigned POPUP_FRAMES = 480;                         // eight seconds at 60 Hz: four went by unseen
++const uint32_t POPUP_MS = 10000;                           // by when it is surely gone, even at 50 Hz
+ 
+ // What the font can draw of a UTF-8 text: accented Latin letters lose the accent, anything else
+ // unknown becomes '?'. Longer than `columns` characters: cut, ending in "..".
+@@ -288,9 +304,9 @@ inline std::string popup_text(const std::string &utf8, unsigned columns) {
+ // The picture: one bit per pixel, rows of POPUP_BYTES_ACROSS bytes, leftmost pixel in the top bit.
+ // The heading sits in the rows the agent paints in the heading's colour (its POPUP_HEAD_ROWS), the
+ // title below; both centred in what the icon, if there is one, leaves free.
+-inline std::string popup_picture(const std::string &heading, const std::string &title, bool icon = false) {
+-    std::string picture(POPUP_BYTES_ACROSS * POPUP_ROWS, '\0');
+-    unsigned left = icon ? POPUP_TEXT_LEFT : 2, room = POPUP_BYTES_ACROSS * 8 - 2 - left;
++inline std::string popup_picture(const std::string &heading, const std::string &title, bool icon = false, unsigned across = POPUP_BYTES_ACROSS) {
++    std::string picture(across * POPUP_ROWS, '\0');
++    unsigned left = icon ? POPUP_TEXT_LEFT : 2, room = across * 8 - 2 - left;
+     auto line = [&](const std::string &raw, unsigned top) {
+         std::string text = popup_text(raw, room / 6);
+         unsigned x = left + (room - 6 * text.size()) / 2;
+@@ -298,7 +314,7 @@ inline std::string popup_picture(const std::string &heading, const std::string &
+             const uint8_t *glyph = &FONT5X7[(c - 32) * 5];
+             for (unsigned column = 0; column < 5; column++, x++)
+                 for (unsigned row = 0; row < 8 && top + row < POPUP_ROWS; row++)
+-                    if (glyph[column] >> row & 1) picture[(top + row) * POPUP_BYTES_ACROSS + x / 8] |= (char)(0x80 >> (x & 7));
++                    if (glyph[column] >> row & 1) picture[(top + row) * across + x / 8] |= (char)(0x80 >> (x & 7));
+             x++;
+         }
+     };
+@@ -398,11 +414,19 @@ struct Popups {
+     uint32_t busy_until = 0, began = 0, took = 0;   // took: how long the last one was on its way, in ms
+     bool showing = false;
+     unsigned done = 0;                               // how many went all the way to the agent
++    bool sound = false;                              // ask the agent for its sound: needs no room in the table
+ 
+     // icon: what popup_icon() made, or nothing.
+-    void add(const std::string &heading, const std::string &title, const std::string &icon, uint32_t now) {
++    // corner: in the top right, where only the first word of the heading fits.
++    void add(const std::string &heading, const std::string &title, const std::string &icon, uint32_t now, bool corner = false) {
+         bool with = icon.size() == POPUP_ICON_BYTES;
+-        if (waiting.size() < 4) waiting.push_back({popup_commands(popup_picture(heading, title, with), with ? icon : std::string()), now});
++        if (waiting.size() >= 4) return;
++        if (!corner) return waiting.push_back({popup_commands(popup_picture(heading, title, with), with ? icon : std::string()), now});
++        size_t space = heading.find(' '), plus = heading.rfind(" +");
++        std::string brief = space < plus && plus != std::string::npos ? heading.substr(0, space) + heading.substr(plus) : heading;
++        std::string out = popup_commands(popup_picture(brief, title, with, POPUP_BYTES_ACROSS_CORNER), with ? icon : std::string(), POPUP_BYTES_ACROSS_CORNER);
++        out[2] |= (char)POPUP_RIGHT;
++        waiting.push_back({out, now});
+     }
+     void frame(unsigned taken) {                     // an exchange happened: the agent took up to that many bytes
+         if (credit < batch) credit += taken;
+@@ -414,6 +438,10 @@ struct Popups {
+     // the watch list is not on its way down (both share the agent's 8 bytes a frame) and leaves the
+     // end of the table free; a game that needs all of the table gets no popups.
+     std::string commands(uint32_t now, const Mirror &mirror) {
++        if (sound && !mirror.resetting) {
++            sound = false;
++            return std::string({(char)OP_SOUND, 0, 0, 0});
++        }
+         if (mirror.resetting || !mirror.pending.empty() || mirror.sent != mirror.agent_count ||
+             mirror.table_used + POPUP_TABLE_BYTES > mirror.capacity() || !mirror.popups)
+             return std::string();
+@@ -421,7 +449,7 @@ struct Popups {
+             if (showing && (int32_t)(now - busy_until) < 0) return std::string();   // the last one is still on screen
+             showing = false;
+             // Too late to mean anything. (One added after `now` was read is not old: the difference is signed.)
+-            while (!waiting.empty() && (int32_t)(now - waiting.front().since) > 15000) waiting.erase(waiting.begin());
++            while (!waiting.empty() && (int32_t)(now - waiting.front().since) > 40000) waiting.erase(waiting.begin());
+             if (waiting.empty()) return std::string();
+             sending = waiting.front().commands;
+             waiting.erase(waiting.begin());
+diff --git a/firmware/src/live.cpp b/firmware/src/live.cpp
+index c955edc..05f9cb2 100644
+--- a/firmware/src/live.cpp
++++ b/firmware/src/live.cpp
+@@ -19,6 +19,7 @@
+ #include <time.h>
+ 
+ #include "link.h"
++#include "conversa.h"
+ #include "link_core.h"
+ #include "live.h"
+ #include "rc_client.h"
+@@ -30,6 +31,9 @@
+ 
+ static const uint32_t SILENT_MS = 3000;     // no frame for this long: nobody is playing
+ 
++// Psio Plus: " 1/46" after the points, how many of the game's achievements are done.
++static std::string popup_tally();
++
+ static rc_client_t *rc;
+ static const char *version;
+ static ps1link::Mirror mirror;
+@@ -48,6 +52,8 @@ static const char *popup_heading() {
+     return HEADINGS[0];
+ }
+ static bool in_frame;
++static volatile uint8_t popup_place = CV_AVISO_DIREITA;   // for discs started by the Psio Plus menu
++static bool can_sound, from_menu;
+ static jmp_buf frame_abort;
+ static uint32_t judged, abandoned, seen_resets;
+ 
+@@ -390,6 +396,7 @@ static void icon_task(void *) {
+ 
+ // A game was loaded: forget the last one's icons and line up this one's.
+ static void icons_wanted() {
++    return;                                      // see live_begin()
+     xSemaphoreTake(icon_lock, portMAX_DELAY);
+     icon_round = icon_round + 1;
+     icon_count = 0;
+@@ -429,8 +436,9 @@ static void on_event(const rc_client_event_t *event, rc_client_t *) {
+             played_dirty = true;
+         }
+         xSemaphoreGive(shown_lock);
+-        if (wanted.size() < 4)
+-            wanted.push_back({std::string(popup_heading()) + " +" + std::to_string(event->achievement->points), event->achievement->title, image, event->achievement->id});
++        popups.sound = can_sound;
++        if (wanted.size() < 4 && !(from_menu && popup_place == CV_AVISO_NAO))
++            wanted.push_back({std::string(popup_heading()) + " +" + std::to_string(event->achievement->points) + popup_tally(), event->achievement->title, image, event->achievement->id});
+         Serial.printf("live: UNLOCKED %s (%lu)\n", event->achievement->title, (unsigned long)event->achievement->points);
+     } else if (event->type == RC_CLIENT_EVENT_SERVER_ERROR) {
+         Serial.printf("live: server error in %s: %s\n", event->server_error->api, event->server_error->error_message);
+@@ -461,10 +469,20 @@ static void login() {
+     show_state("idle", "signed in, waiting for a game");
+ }
+ 
++static std::string popup_tally() {
++    rc_client_user_game_summary_t summary;
++    rc_client_get_user_game_summary(rc, &summary);
++    return " " + std::to_string(summary.num_unlocked_achievements) + "/" + std::to_string(summary.num_promoted_achievements);
++}
++
+ // hash: 32 hex digits. The set is loaded with nothing watched yet; rc_client's first reads fill the list.
+ static bool start_game(const String &hash, const String &file, uint8_t agent) {
+     rc_client_unload_game(rc);
+-    mirror.clear(agent != ps1link::FRAME_GAME_V1, agent >= ps1link::FRAME_GAME_V3, agent >= ps1link::FRAME_GAME ? 16 : 8);
++    mirror.clear(agent != ps1link::FRAME_GAME_V1, agent >= ps1link::FRAME_GAME_V3, agent >= ps1link::FRAME_GAME ? 16 : 8,
++                 ps1link::table_bytes_of(agent));
++    can_sound = agent == ps1link::FRAME_GAME_PLUS_SOUND;
++    from_menu = agent >= ps1link::FRAME_GAME_PLUS;
++    popups.sound = false;
+     seen_resets = judged = abandoned = 0;
+     xSemaphoreTake(shown_lock, portMAX_DELAY);
+     shown_game = shown_presence = shown_icon = "";
+@@ -583,7 +601,7 @@ static void task(void *) {
+             login();
+             want_load = want_load || game_loaded();
+         }
+-        if (got && frame.data[0] >= ps1link::FRAME_GAME_V1 && frame.data[0] <= ps1link::FRAME_GAME && frame.length >= 18) {
++        if (got && frame.data[0] >= ps1link::FRAME_GAME_V1 && frame.data[0] <= ps1link::FRAME_GAME_PLUS_SOUND && frame.length >= 18) {
+             want_agent = frame.data[0];
+             want_hash = "";
+             for (int i = 1; i <= 16; i++) {
+@@ -607,7 +625,11 @@ static void task(void *) {
+             // The agent is running and we follow nothing: this board restarted in the middle of a game.
+             if (!game_loaded() && !want_load && want_hash.length() && (int32_t)(now - next_load) >= 0) want_load = true;
+             if (game_loaded()) {
+-                if (mirror.frame(frame.data, frame.length, now)) judge();
++                static bool whole;
++                if (whole && mirror.complete())          // the frames in which nothing changed, which hit counts need
++                    for (unsigned more = ps1link::Mirror::elapsed_of(frame.data, frame.length); more > 1; more--) judge();
++                whole = mirror.frame(frame.data, frame.length, now);
++                if (whole) judge();
+                 mirror.make_room(ps1link::POPUP_TABLE_BYTES);   // keeps the end of the table free for popups when it can
+                 if (mirror.resets != seen_resets) {       // the game started over: so do hit counts
+                     seen_resets = mirror.resets;
+@@ -624,7 +646,7 @@ static void task(void *) {
+         // (someone else was talking to it) is kept and offered again, never dropped.
+         if (xSemaphoreTake(shown_lock, 0)) {
+             if (popup_request.length()) {
+-                if (wanted.size() < 4) wanted.push_back({std::string(popup_heading()) + " +5", popup_request.c_str(), popup_badge.c_str(), 0});
++                if (wanted.size() < 4) wanted.push_back({std::string(popup_heading()) + " +5" + popup_tally(), popup_request.c_str(), popup_badge.c_str(), 0});
+                 popup_request = "";
+             }
+             xSemaphoreGive(shown_lock);
+@@ -635,7 +657,7 @@ static void task(void *) {
+             Wanted next = wanted.front();
+             wanted.erase(wanted.begin());
+             std::string icon = next.id ? icon_ready(next.id) : std::string();
+-            popups.add(next.heading, next.title, icon.empty() ? fetch_icon(next.image) : icon, millis());
++            popups.add(next.heading, next.title, icon.empty() ? fetch_icon(next.image) : icon, millis(), from_menu && popup_place == CV_AVISO_DIREITA);
+         } else if (!wanted.empty() && !game_loaded()) {
+             wanted.clear();
+         }
+@@ -717,6 +739,7 @@ String live_brief_json() {
+ uint32_t live_unlock_count() { return unlock_count; }
+ bool live_playing() { return shown_playing; }
+ const char *live_lang() { return ui_lang; }
++void live_popup_place(int where) { popup_place = where; }
+ void live_account_changed() { account_changed = true; }
+ 
+ void live_begin(WebServer &web, const char *fw_version) {
+@@ -797,6 +820,7 @@ void live_begin(WebServer &web, const char *fw_version) {
+         web.send(200, "application/json; charset=utf-8", out + "]}");
+     });
+     xTaskCreate(task, "live", 32768, nullptr, 1, nullptr);
+-    // Its stack goes in PSRAM too; it never writes flash, which a task with such a stack must not do.
+-    if (icon_slots && icon_jobs) xTaskCreateWithCaps(icon_task, "icons", 16384, nullptr, 1, nullptr, MALLOC_CAP_SPIRAM);
++    // Psio Plus: the icons are not fetched ahead. That was a secure connection for each achievement, with the task's
++    // stack in PSRAM, and the board went down twice in the middle of it. The popup waits for its own icon instead.
++    (void)icon_task;
+ }
+diff --git a/firmware/src/live.h b/firmware/src/live.h
+index 7b815ec..8eec54b 100644
+--- a/firmware/src/live.h
++++ b/firmware/src/live.h
+@@ -10,4 +10,5 @@ String live_brief_json();                               // what goes to MQTT: pl
+ uint32_t live_unlock_count();                           // unlocks since boot, for whoever announces them
+ const char *live_lang();                               // "pt", "en" or "" (not chosen yet): the page and the popup
+ bool live_playing();                                   // a game with the agent is sending frames right now
++void live_popup_place(int where);                       // CV_AVISO_... in conversa.h: what the Psio Plus menu asked for
+ void live_account_changed();                            // the saved login changed (ra.cpp)
+diff --git a/firmware/src/main.cpp b/firmware/src/main.cpp
+index fa4c0ad..3e1a1ec 100644
+--- a/firmware/src/main.cpp
++++ b/firmware/src/main.cpp
+@@ -21,6 +21,10 @@
+ #include "link.h"
+ #include "link_core.h"
+ #include "live.h"
++static volatile bool light_on = true;            // the board's own light: the menu can turn it off
++static void light_set(bool on);
++#include "radio_esp32.h"
++#include "versao.h"
+ #include "ra.h"
+ #include "ui.h"
+ 
+@@ -56,7 +60,7 @@ static volatile bool cards_wanted;
+ // card's console with everything else: every read goes through the splitter, which hands them over
+ // as frames and leaves the console's own text.
+ static ps1link::Splitter splitter;
+-static QueueHandle_t link_frames;
++static QueueHandle_t link_frames, menu_frames;   // menu_frames: requests from the Psio Plus menu (menu_link.h)
+ static volatile uint32_t link_seen_ms, link_dropped;
+ 
+ // ---------------------------------------------------------------- USB host
+@@ -118,6 +122,10 @@ static void card_read(std::string &raw, uint32_t ms, bool until_prompt) {
+             frame.length = (uint8_t)count;
+             memcpy(frame.data, bytes, count);
+             link_seen_ms = millis();
++            if (MenuLink::e_pedido(bytes, (int)count)) {
++                xQueueSend(menu_frames, &frame, 0);
++                return;
++            }
+             if (!xQueueSend(link_frames, &frame, 0)) link_dropped = link_dropped + 1;
+         });
+         if (raw.size() > 24000) return;
+@@ -222,6 +230,19 @@ static void pump_task(void *) {
+     }
+ }
+ 
++// The Psio Plus menu asking for networks or sending one to join: answered here, away from the game's frames.
++static RadioEsp32 menu_radio;
++static ContaEsp32 menu_account;
++static void menu_task(void *) {
++    static MenuLink menu(menu_radio, menu_account);
++    LinkFrame frame;
++    for (;;) {
++        if (!xQueueReceive(menu_frames, &frame, portMAX_DELAY)) continue;
++        std::string answer = menu.atender(frame.data, frame.length);
++        if (!answer.empty()) link_send(answer);
++    }
++}
++
+ // The folders of MemoryCards/PS1 and the channels each one has.
+ static void refresh_cards() {
+     bool ok;
+@@ -663,7 +684,8 @@ static bool wifi_join() {
+     if (known) {
+         wifi_pin(last);
+         WiFi.begin();
+-        for (int i = 0; i < 16 && WiFi.status() != WL_CONNECTED; i++) delay(500);
++        for (int i = 0; i < 16 && !menu_usa_radio && WiFi.status() != WL_CONNECTED; i++) delay(500);
++        if (menu_usa_radio) return false;
+         if (WiFi.status() != WL_CONNECTED) {
+             WiFi.disconnect();
+             wifi_pin(nullptr);
+@@ -671,7 +693,7 @@ static bool wifi_join() {
+     }
+     if (WiFi.status() != WL_CONNECTED) {
+         WiFi.begin();   // the network this board already knows (saved by /api/wifi or by the SC64 Link firmware)
+-        for (int i = 0; i < 30 && WiFi.status() != WL_CONNECTED; i++) delay(500);
++        for (int i = 0; i < 30 && !menu_usa_radio && WiFi.status() != WL_CONNECTED; i++) delay(500);
+     }
+     if (WiFi.status() != WL_CONNECTED) return false;
+     if (!known || memcmp(last, WiFi.BSSID(), 6)) {
+@@ -695,6 +717,50 @@ static void wifi_loop() {
+     }
+ }
+ 
++// The board's RGB light: red, no card; yellow, no network; blue, no account; green, everything on; gold blinks, an achievement.
++static void light_set(bool on) {                 // what the menu asked for, kept: it also holds before the console is on
++    if (on == light_on) return;
++    light_on = on;
++    Preferences prefs;
++    prefs.begin("light", false);
++    prefs.putBool("on", on);
++    prefs.end();
++}
++
++static void light_task(void *) {
++    {
++        Preferences prefs;
++        prefs.begin("light", false);
++        light_on = prefs.getBool("on", true);
++    }
++    uint32_t unlocks = live_unlock_count(), gold_until = 0, shown = 0xffffffff;
++    for (;;) {
++        uint32_t now = live_unlock_count(), color;
++        if (now != unlocks) gold_until = millis() + 4000;
++        unlocks = now;
++        std::string name;
++        if ((int32_t)(gold_until - millis()) > 0 && gold_until) color = millis() / 200 % 2 ? 0x503000 : 0;
++        else if (!attached || !card_present) color = 0x140000;
++        else if (WiFi.status() != WL_CONNECTED) color = 0x120b00;
++        else if (ra_menu_state(name) != CV_CONTA_LIGADA) color = 0x000018;
++        else color = 0x001200;
++        if (!light_on) color = 0;
++        if (color != shown) rgbLedWrite(RGB_BUILTIN, color >> 16, color >> 8 & 0xff, color & 0xff);
++        shown = color;
++        vTaskDelay(pdMS_TO_TICKS(100));
++    }
++}
++
++// What needs a network, once: at start, or when the menu joins one later.
++static void network_services() {
++    static bool started;
++    if (started) return;
++    started = true;
++    MDNS.begin("ps1link");
++    MDNS.addService("http", "tcp", 80);
++    mqtt_start();
++}
++
+ void setup() {
+     Serial.begin(115200);
+     // Internal RAM is scarce (Wi-Fi, USB host, TLS and the task stacks share ~300 KiB) while nearly
+@@ -711,6 +777,8 @@ void setup() {
+     card_lock = xSemaphoreCreateMutex();
+     state_lock = xSemaphoreCreateMutex();
+     new_devs = xQueueCreate(8, sizeof(uint8_t));
++    menu_frames = xQueueCreate(8, sizeof(LinkFrame));
++    WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) { menu_radio.caiu(info.wifi_sta_disconnected.reason); }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+     link_frames = xQueueCreate(600, sizeof(LinkFrame));   // ten seconds of them: live.cpp stops for that long on a slow answer from the server
+     // The factory MAC from the chip, not WiFi.macAddress(): before the radio starts that one leaves
+     // the buffer untouched, which gave this board a different (garbage) id on every boot.
+@@ -718,7 +786,7 @@ void setup() {
+     char id[7];
+     snprintf(id, sizeof id, "%02x%02x%02x", (unsigned)(mac >> 24) & 0xff, (unsigned)(mac >> 32) & 0xff, (unsigned)(mac >> 40) & 0xff);
+     device_id = id;
+-    Serial.printf("PS1 Link %s (%s)\n", FW_VERSION, id);
++    Serial.printf("Psio Plus Link %s (PS1 Link %s, %s)\n", VERSAO_ESP, FW_VERSION, id);
+ 
+     usb_host_config_t host_config = {};
+     host_config.intr_flags = ESP_INTR_FLAG_LEVEL1;
+@@ -737,17 +805,19 @@ void setup() {
+ 
+     WiFi.mode(WIFI_STA);
+     WiFi.setHostname("ps1link");
++    ra_load();
++    xTaskCreate(menu_task, "menu", 6144, nullptr, 3, nullptr);
++    xTaskCreate(light_task, "light", 3072, nullptr, 1, nullptr);
+     WiFi.setSleep(false);   // modem sleep made every request wait for the next beacon (pings of 150 to 650 ms)
+     if (!wifi_join()) {
+-        WiFi.mode(WIFI_AP_STA);
+-        WiFi.softAP("PS1-Link");
+-        Serial.println("wifi: no network, access point PS1-Link at http://192.168.4.1");
++        // No access point of its own: the menu sets the network up, and taking one down later left the
++        // network stack with freed memory in its lists (a crash in udp_input, seen on 2027-01-02).
++        Serial.println("wifi: no network, waiting for the Psio Plus menu");
+     } else {
+         Serial.printf("wifi: http://%s  http://ps1link.local  (access point %s, channel %d, %d dBm)\n", WiFi.localIP().toString().c_str(), WiFi.BSSIDstr().c_str(), WiFi.channel(), WiFi.RSSI());
+-        MDNS.begin("ps1link");
+-        MDNS.addService("http", "tcp", 80);
+-        mqtt_start();
++        network_services();
+     }
++    menu_ligando = false;
+     web.on("/", []() {
+         web.sendHeader("Content-Encoding", "gzip");
+         web.send_P(200, "text/html; charset=utf-8", (const char *)UI, UI_SIZE);
+@@ -777,6 +847,15 @@ void loop() {
+     ArduinoOTA.handle();
+     mqtt_loop();
+     wifi_loop();
++    ra_menu_loop();
++    if (menu_conectou) {                 // joined from the menu: without a restart, which would leave the menu without answers
++        menu_conectou = false;
++        Preferences prefs;
++        prefs.begin("wifi", false);
++        prefs.remove("ap");
++        prefs.end();
++        network_services();
++    }
+     if (restart_soon) {
+         delay(600);
+         ESP.restart();
+diff --git a/firmware/src/ra.cpp b/firmware/src/ra.cpp
+index ab3082b..bfd98eb 100644
+--- a/firmware/src/ra.cpp
++++ b/firmware/src/ra.cpp
+@@ -1,7 +1,9 @@
+ #include "ra.h"
+ #include "live.h"
++#include "conversa.h"
+ 
+ #include <Preferences.h>
++#include <mutex>
+ 
+ #include "esp_crt_bundle.h"
+ #include "esp_http_client.h"
+@@ -13,6 +15,7 @@ static WebServer *web;
+ static String agent, user, token;
+ static String profile;               // cached answer of /api/ra
+ static uint32_t profile_at;
++static int last_status;              // of the last request; 0: no answer
+ static String *sink;                 // where the answer goes: a String, or straight to the browser when null
+ 
+ static String quoted(const String &s) {
+@@ -82,7 +85,8 @@ static bool request(const String &form, String *into) {
+     esp_http_client_set_method(http, HTTP_METHOD_POST);
+     esp_http_client_set_header(http, "Content-Type", "application/x-www-form-urlencoded");
+     esp_http_client_set_post_field(http, form.c_str(), form.length());
+-    bool ok = esp_http_client_perform(http) == ESP_OK && esp_http_client_get_status_code(http) == 200;
++    last_status = esp_http_client_perform(http) == ESP_OK ? esp_http_client_get_status_code(http) : 0;
++    bool ok = last_status == 200;
+     esp_http_client_cleanup(http);
+     return ok;
+ }
+@@ -113,31 +117,93 @@ static void api_profile() {
+     send_json(profile);
+ }
+ 
+-static void api_login() {
+-    String name = web->arg("user"), pass = web->arg("pass");
+-    if (!name.length() || name.length() > 32 || !pass.length() || pass.length() > 64) return send_json("{\"ok\":false,\"error\":\"Usuário ou senha inválidos.\"}");
+-    String body;
+-    if (!request("r=login2&u=" + urlencoded(name) + "&p=" + urlencoded(pass), &body)) return send_json("{\"ok\":false,\"error\":\"O RetroAchievements não respondeu.\"}");
+-    String got = field(body, "Token");
+-    if (got.isEmpty()) return send_json("{\"ok\":false,\"error\":\"Usuário ou senha não aceitos.\"}");
+-    user = field(body, "User");
+-    token = got;
++static std::mutex menu_lock;  // guards what the menu's task and loop() share
++static std::string menu_name, menu_password, shown_name;
++static int menu_state = CV_CONTA_NENHUMA, menu_wants;   // menu_wants: 1 sign in, 2 sign out
++
++static void menu_shows(int state) {
++    menu_lock.lock();
++    menu_state = state;
++    shown_name = user.c_str();
++    menu_lock.unlock();
++}
++
++static void keep(const String &name, const String &new_token) {
++    user = name;
++    token = new_token;
+     profile = "";
+     Preferences prefs;                 // same place the SC64 Link firmware keeps them
+     prefs.begin("ra");
+     prefs.putString("user", user);
+     prefs.putString("token", token);
+     live_account_changed();
+-    send_json("{\"ok\":true}");
++    menu_shows(CV_CONTA_LIGADA);
+ }
+ 
+-static void api_logout() {
++static void forget() {
+     Preferences prefs;
+     prefs.begin("ra");
+     prefs.remove("user");
+     prefs.remove("token");
+     user = token = profile = "";
+     live_account_changed();
++    menu_shows(CV_CONTA_NENHUMA);
++}
++
++int ra_menu_state(std::string &name) {
++    menu_lock.lock();
++    name = menu_state == CV_CONTA_LIGADA ? shown_name : menu_name;
++    int state = menu_state;
++    menu_lock.unlock();
++    return state;
++}
++
++void ra_menu_login(const std::string &name, const std::string &password) {
++    menu_lock.lock();
++    menu_name = name;
++    menu_password = password;
++    menu_state = CV_CONTA_ENTRANDO;
++    menu_wants = 1;
++    menu_lock.unlock();
++}
++
++void ra_menu_logout() {
++    menu_lock.lock();
++    menu_name.clear();
++    menu_state = CV_CONTA_NENHUMA;
++    menu_wants = 2;
++    menu_lock.unlock();
++}
++
++void ra_menu_loop() {
++    menu_lock.lock();
++    int wants = menu_wants;
++    menu_wants = 0;
++    String name = menu_name.c_str(), password = menu_password.c_str();
++    menu_password.clear();
++    menu_lock.unlock();
++    if (wants == 2) return forget();
++    if (wants != 1) return;
++    String body;
++    bool ok = request("r=login2&u=" + urlencoded(name) + "&p=" + urlencoded(password), &body);
++    String got = ok ? field(body, "Token") : String();
++    if (!got.isEmpty()) return keep(field(body, "User"), got);
++    menu_shows(ok || last_status == 401 || last_status == 403 ? CV_CONTA_RECUSADA : CV_CONTA_SEM_RESPOSTA);   // the site answers 401 to a wrong password
++}
++
++static void api_login() {
++    String name = web->arg("user"), pass = web->arg("pass");
++    if (!name.length() || name.length() > 32 || !pass.length() || pass.length() > 64) return send_json("{\"ok\":false,\"error\":\"Usuário ou senha inválidos.\"}");
++    String body;
++    if (!request("r=login2&u=" + urlencoded(name) + "&p=" + urlencoded(pass), &body)) return send_json("{\"ok\":false,\"error\":\"O RetroAchievements não respondeu.\"}");
++    String got = field(body, "Token");
++    if (got.isEmpty()) return send_json("{\"ok\":false,\"error\":\"Usuário ou senha não aceitos.\"}");
++    keep(field(body, "User"), got);
++    send_json("{\"ok\":true}");
++}
++
++static void api_logout() {
++    forget();
+     send_json("{\"ok\":true}");
+ }
+ 
+@@ -148,14 +214,18 @@ static bool game_id(String &id) {
+     return true;
+ }
+ 
+-void ra_begin(WebServer &server, const char *version) {
+-    web = &server;
+-    agent = String("PS1Link/") + version + " (ESP32-S3; sd2psXtd)";
++void ra_load() {
+     Preferences prefs;
+     prefs.begin("ra", true);
+     user = prefs.getString("user", "");
+     token = prefs.getString("token", "");
+     prefs.end();
++    menu_shows(token.length() ? CV_CONTA_LIGADA : CV_CONTA_NENHUMA);
++}
++
++void ra_begin(WebServer &server, const char *version) {
++    web = &server;
++    agent = String("PS1Link/") + version + " (ESP32-S3; sd2psXtd)";
+     server.on("/api/ra", HTTP_GET, api_profile);
+     server.on("/api/ra/login", HTTP_POST, api_login);
+     server.on("/api/ra/logout", HTTP_POST, api_logout);
+diff --git a/firmware/src/ra.h b/firmware/src/ra.h
+index a493f61..85af33f 100644
+--- a/firmware/src/ra.h
++++ b/firmware/src/ra.h
+@@ -4,5 +4,14 @@
+ #pragma once
+ #include <Arduino.h>
+ #include <WebServer.h>
++#include <string>
+ 
++void ra_load();                                       // the saved account; before the menu's task starts
+ void ra_begin(WebServer &web, const char *version);   // registers /api/ra...
++
++// The same account from the Psio Plus menu (menu_link.h). These only leave a note, and may be called from
++// any task; ra_menu_loop(), called from loop() like the web's requests, does the work.
++int  ra_menu_state(std::string &name);                 // CV_CONTA_... in conversa.h
++void ra_menu_login(const std::string &name, const std::string &password);
++void ra_menu_logout();
++void ra_menu_loop();

@@ -9,6 +9,7 @@
 static uint8_t  _r[34], _bios[2][34];
 static uint16_t _estado = 0xffff;
 static uint8_t  _id;
+static uint16_t _porta; // 0x2000 só durante a conversa com um cartão na entrada 2
 static int      _falhas, _achou, _usa_bios, _etapa, _motor, _vibra;
 
 static int _byte(uint8_t tx, uint8_t *rx, int ultimo) {
@@ -25,7 +26,7 @@ static int _byte(uint8_t tx, uint8_t *rx, int ultimo) {
 			return -1;
 	for (t = 0; (SIO_STAT(0) & 0x0080) && t < 600; t++)
 		;
-	SIO_CTRL(0) = 0x1013;
+	SIO_CTRL(0) = 0x1013 | _porta;
 	IRQ_STAT = (uint16_t) ~(1 << IRQ_SIO0);
 	return 0;
 }
@@ -56,6 +57,33 @@ static int _pacote(const uint8_t *tx, int ntx, uint8_t *rx) {
 		;
 	SIO_CTRL(0) = 0;
 	return i == n ? n : 0;
+}
+
+// Os cartões de memória dividem os fios com os controles: a mesma conversa serve aos dois.
+int controle_cartao_abrir(int porta) {
+	if (_usa_bios) // a BIOS está lendo o controle por conta própria
+		return 0;
+	_porta = porta ? 0x2000 : 0;
+	SIO_CTRL(0) = 0x0010;
+	for (volatile int e = 0; e < 40; e++)
+		;
+	SIO_CTRL(0) = 0x1003 | _porta;
+	for (int i = 0; i < 8; i++)
+		(void) SIO_DATA(0);
+	for (volatile int e = 0; e < 200; e++)
+		;
+	return 1;
+}
+
+int controle_cartao_byte(uint8_t tx, uint8_t *rx, int ultimo) {
+	return _byte(tx, rx, ultimo);
+}
+
+void controle_cartao_fechar(void) {
+	for (volatile int e = 0; e < 40; e++)
+		;
+	SIO_CTRL(0) = 0;
+	_porta = 0;
 }
 
 void controle_iniciar(void) {

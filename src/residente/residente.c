@@ -205,22 +205,30 @@ static void voltar(void) {
 
 // Lê o controle a cada 12 quadros, para pesar pouco no jogo e na vibração. Precisa ver os botões
 // quatro vezes seguidas (meio segundo) para não sair sem querer.
+// Com as conquistas, diz se usou a porta do controle.
+#ifdef CONQUISTAS
+int res_vigiar(void) {
+#define USOU(v) return v
+#else
 void res_vigiar(void) {
+#define USOU(v) return
+#endif
 	static int espera = 120, vistos;
 	int b;
 
 	if (--espera > 0)
-		return;
+		USOU(0);
 	b = botoes();
 	if (b < 0)
-		return; // tenta no próximo quadro
+		USOU(0); // tenta no próximo quadro
 	espera = 12;
 	// L1 L2 R1 R2 Select Start. L3 e R3 não servem: no modo digital o controle não os informa
 	if (b & 0x0f09) {
 		vistos = 0;
-		return;
+		USOU(1);
 	}
 	espera = 6;
 	if (++vistos >= 4)
 		voltar();
+	USOU(1);
 }

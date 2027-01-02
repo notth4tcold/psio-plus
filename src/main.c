@@ -13,9 +13,11 @@
 #include "controle.h"
 #include "libcrypt.h"
 #include "fonte.h"
+#include "esp.h"
+#include "md5.h"
 
 #define NOME      "Psio Plus"
-#define VERSAO    "1.0.27" // o último número sobe a cada versão
+#define VERSAO    "1.0.31" // o último número sobe a cada versão
 #define AUTORIA   "by notth4tcold"
 #define LARG      320
 #define ALT       240
@@ -55,10 +57,10 @@ static int strcasecmp(const char *a, const char *b) {
 
 static struct {
 	int pal, regiao, direto, fastboot, som, cor, japones, papel, az, protetor, x, y;
-	int progressivo, logo, boot_rapido, vibra, igr;
+	int progressivo, logo, boot_rapido, vibra, igr, conquistas, aviso, toque, volume; // toque: 0 não, 1 a 3 qual
 } _op = { .progressivo = 1, .logo = 1, .vibra = 1, .regiao = 3, .fastboot = 1, .som = 1, .cor = 4, .az = 1, .protetor = 1 };
 
-#define OP_IGR 0x2e // posição que os menus 2.6.28 e 2.7.19 não usam
+#define OP_IGR 0x2e // posição que os menus 2.6.28 e 2.7.19 não usam: bit 0 = IGR, 1 = conquistas, 3 e 4 = onde vai o aviso, 2 e 5 a 7 = som: 0 não, ou 1 + qual + 3 x volume
 
 static uint8_t _dsp; // modo de áudio que o menu 2.7.19 deixou salvo (0 = K1V4, o de fábrica)
 
@@ -91,7 +93,13 @@ static void opcoes_ler(const uint8_t *c) {
 	_op.papel    = faixa(c[0x13], 1, 0);
 	_op.direto   = !faixa(c[0x15], 1, 1);
 	_op.az       = faixa(c[0x17], 1, 1);
-	_op.igr      = c[OP_IGR] == 1;
+	int e = (c[OP_IGR] & 31) < 24 ? c[OP_IGR] : 0;
+	_op.igr      = e & 1;
+	_op.conquistas = e >> 1 & 1;
+	int s = (e >> 2 & 1) | (e >> 5) << 1;
+	_op.toque    = s ? 1 + (s - 1) % 3 : 0;
+	_op.volume   = s ? faixa((s - 1) / 3, 2, 0) : 0;
+	_op.aviso    = e >> 3 & 3; // CV_AVISO_...
 	if (_op.x < -20 || _op.x > 20)
 		_op.x = 0;
 	if (_op.y < -16 || _op.y > 16)
@@ -116,7 +124,8 @@ static void opcoes_montar(uint8_t *c) {
 	c[0x15] = !_op.direto;
 	c[0x17] = _op.az;
 	c[0x18] = _op.progressivo;
-	c[OP_IGR] = _op.igr;
+	int s = _op.toque ? _op.toque + 3 * _op.volume : 0;
+	c[OP_IGR] = _op.igr | _op.conquistas << 1 | (s & 1) << 2 | _op.aviso << 3 | (s >> 1) << 5;
 }
 
 /* Carga do console: linhas de vídeo gastas por quadro, pelo contador 1 */
@@ -1458,6 +1467,7 @@ static void previa_desenhar(void) {
 /* Leitura da imagem do jogo selecionado */
 
 char     _exe[64];
+static char     _exe_puro[40]; // como está no SYSTEM.CNF: entra na conta do RetroAchievements
 uint32_t _pilha;
 char     _regiao; // 'A', 'E', 'I' ou 0
 
@@ -1480,6 +1490,7 @@ __attribute__((noinline)) int jogo_examinar(void) {
 	uint32_t dir, tam, lba = 0, cnf = 0;
 
 	strcpy(_exe, "cdrom:\\PSX.EXE;1");
+	strcpy(_exe_puro, "PSX.EXE");
 	_pilha  = 0x801fff00;
 	_regiao = 0;
 
@@ -1538,6 +1549,10 @@ __attribute__((noinline)) int jogo_examinar(void) {
 					*d++ = *l++;
 				*d = 0;
 				d = strchr(_exe, ':');
+				for (d = d ? d + 1 : _exe; *d == '\\'; d++)
+					;
+				strncpy(_exe_puro, d, sizeof(_exe_puro) - 1);
+				d = strchr(_exe, ':');
 				for (d = d ? d + 1 : _exe; *d; d++)
 					if (*d >= 'a' && *d <= 'z')
 						*d -= 32;
@@ -1575,9 +1590,125 @@ static const char *regiao_nome(char r) {
 }
 
 // A abertura da Sony só com jogo da região do console: nos outros a BIOS pode recusar o disco
-// e parar na tela do Memory Card (visto num console japonês, V3.0). Esses vão pelo fastboot.
+// e parar na tela do Memory Card (visto num console Fat). Esses vão pelo fastboot.
 static int abertura_da_sony(void) {
 	return !_op.fastboot && _regiao && _regiao == regiao_do_console();
+}
+
+/* Conquistas: o agente (src/residente/agente.c) conta ao ESP32 o que muda na memória do jogo. */
+
+// Posição e tamanho de um arquivo do disco ("PASTA\\NOME.EXE"). 0 = não achou.
+static uint32_t disco_achar(const char *nome, uint32_t *tam) {
+	static uint32_t bufw[TAM_SETOR / 4];
+	uint8_t *b = (uint8_t *) bufw;
+	uint32_t lba, n;
+
+	if (jogo_setor(16, b))
+		return 0;
+	memcpy(&lba, b + 156 + 2, 4);
+	memcpy(&n, b + 156 + 10, 4);
+	for (;;) {
+		int k = 0, ultimo;
+		uint32_t achou = 0, t = 0;
+		while (*nome == '\\')
+			nome++;
+		while (nome[k] && nome[k] != '\\' && nome[k] != ';')
+			k++;
+		ultimo = nome[k] != '\\';
+		for (uint32_t s = 0; k && s < (n + 2047) / 2048 && s < 64 && !achou; s++) {
+			if (jogo_setor(lba + s, b))
+				return 0;
+			for (int o = 0; o < 2048 - 33 && b[o] && !achou; o += b[o])
+				if (b[o + 32] >= k && o + 33 + b[o + 32] <= 2048 && !strncasecmp((char *) b + o + 33, nome, k)
+						&& (b[o + 32] == k || b[o + 33 + k] == ';')) {
+					memcpy(&achou, b + o + 2, 4);
+					memcpy(&t, b + o + 10, 4);
+				}
+		}
+		lba = achou;
+		n   = t;
+		if (!achou || ultimo) {
+			*tam = n;
+			return achou;
+		}
+		nome += k;
+	}
+}
+
+// A conta que o RetroAchievements faz: MD5 do nome do executável seguido do conteúdo.
+static int jogo_hash(uint8_t hash[16]) {
+	const int bloco = BMP_MAX / TAM_SETOR;
+	uint32_t tam, lba = disco_achar(_exe_puro, &tam);
+	Md5 m;
+
+	if (!lba)
+		return 0;
+	md5_iniciar(&m);
+	md5_somar(&m, _exe_puro, strlen(_exe_puro));
+	for (uint32_t i = 0, total = 1; i < total; i += bloco) {
+		uint32_t n = i ? total - i : (uint32_t) bloco, bytes;
+		n = n > (uint32_t) bloco ? (uint32_t) bloco : n;
+		if (!i && n > (tam + 2047) / 2048)
+			n = (tam + 2047) / 2048;
+		if (!n || cart_ler_setores(lba + i, n, _arq))
+			return 0;
+		if (!i) {
+			if (!memcmp(_arq, "PS-X EXE", 8))
+				tam = _arq[7] + 2048;
+			if (tam > 0x200000)
+				return 0;
+			total = (tam + 2047) / 2048;
+		}
+		bytes = tam - i * 2048;
+		md5_somar(&m, _arq, bytes < n * 2048 ? bytes : n * 2048);
+	}
+	md5_fechar(&m, hash);
+	return 1;
+}
+
+static void aviso_inicio(const char *t) {
+	for (int i = 0; i < 2; i++) {
+		papel_desenhar();
+		capa_desenhar(120, 44);
+		texto_meio(160, 184, t, CLARO);
+		quadro();
+	}
+}
+
+static int _luz = 1, _luz_mudou; // a da placa: quem guarda a escolha é ela
+
+// O estado do ESP32, contando a ele o que se escolheu para o aviso e a luz.
+static void pedir_estado(void) {
+	uint8_t d[2] = { _op.aviso, _luz };
+	esp_pedir(CV_ESTADO, d, _luz_mudou ? 2 : 1);
+	_luz_mudou = 0;
+}
+
+// Devolve a entrada do cartão com o ESP32, ou -1 para abrir o jogo sem conquistas.
+static int conquistas_preparar(void) {
+	uint8_t hash[16];
+	int porta, r = ESP_ESPERANDO;
+
+	if (!_op.conquistas || !_op.direto || _demo)
+		return -1;
+	aviso_inicio("Preparando as conquistas...");
+	controle_soltar();
+	esp_iniciar();
+	porta = esp_ponte();
+	if (porta >= 0) {
+		pedir_estado();
+		for (int i = 0; i < 95 && r == ESP_ESPERANDO; i++) { // antes de o pedido se repetir
+			r = esp_passo();
+			VSync(0);
+		}
+	}
+	const char *e = r < 7 ? "Sem o ESP32: jogo sem conquistas." : (esp_dados()[0] & 0x7f) < CV_VERSAO ? "Atualize o ESP32: jogo sem conquistas." : esp_dados()[1] != CV_CONECTADO ? "Sem Wi-Fi: jogo sem conquistas."
+		: !jogo_hash(hash) || !esp_jogo_comeca(hash, _exe_puro, !!_op.toque) ? "Não deu: jogo sem conquistas." : 0;
+	if (!e)
+		return porta;
+	aviso_inicio(e);
+	VSync(90);
+	return -1;
 }
 
 /* Início Direto: src/residente fica na memória do sistema e entra antes do tratador da BIOS.
@@ -1587,17 +1718,28 @@ static int abertura_da_sony(void) {
 
 typedef struct { // começo de src/residente/entrada.S
 	uint32_t original[4], novo, regiao, entrada, igr;
+	uint32_t porta; // só nos das conquistas
+	uint16_t som[SOM_TABELA]; // só no que tem som
 } Cabecalho;
 
 // Chame com as interrupções desligadas, logo antes de abrir o jogo.
-static void residente_instalar(void) {
-	Cabecalho *c = (Cabecalho *) 0x8000d000;
+static void residente_instalar(int porta) {
+	Cabecalho *c = (Cabecalho *) (porta < 0 ? 0x8000d000 : 0x8000c200);
 	uint32_t *vetor = (uint32_t *) 0x80000080;
 
 	// Sempre o tratador da BIOS, mesmo que alguém já tenha desviado o vetor.
 	static const uint32_t bios[4] = { 0x3c1a0000, 0x275a0c80, 0x03400008, 0 };
-	memset(c, 0, 0xf80);
-	memcpy(c, _residente, sizeof(_residente));
+	memset(c, 0, 0x8000df80 - (uint32_t) c);
+	if (porta < 0) {
+		memcpy(c, _residente, sizeof(_residente));
+	} else {
+		if (_op.toque) {
+			memcpy(c, _conquistas_som, sizeof(_conquistas_som));
+			som_conquista(c->som, _op.toque - 1, _op.volume);
+		} else
+			memcpy(c, _conquistas, sizeof(_conquistas));
+		c->porta = porta;
+	}
 	memcpy(c->original, bios, 16);
 	c->igr    = _op.igr;
 	c->novo   = cart_em_sequencia();
@@ -1618,6 +1760,7 @@ static void jogo_iniciar(int midboot) {
 	int abertura = midboot && abertura_da_sony();
 	char sce[8] = "SCE?";
 	char reg = _op.regiao < 3 ? "AEI"[_op.regiao] : _regiao;
+	int  porta = midboot ? -1 : conquistas_preparar();
 
 	som_parar();
 	controle_parar();
@@ -1652,7 +1795,7 @@ static void jogo_iniciar(int midboot) {
 	_96_init();
 	EnterCriticalSection();
 	if (!midboot && !_demo)
-		residente_instalar();
+		residente_instalar(porta);
 	LoadExec(_exe, (int) _pilha, 0);
 	for (;;)
 		;
@@ -2272,6 +2415,478 @@ static void barra_rolagem(int x, int topo, int total, int linhas) {
 	caixa(x, LISTA_Y, 2, t, 28, 35, 51);
 }
 
+/* Wi-Fi: o ESP32 fica ligado ao cartão de memória (ver esp.h). */
+
+// Digita em "buf" (até max letras). Devolve 1 em Start, 0 se desistiu.
+// "tela" é o que vai no alto; "senha" permite esconder as letras.
+static int teclado(const char *tela, const char *titulo, const char *ajuda, const char *fim_diz, char *buf, int max, int minimo, int senha) {
+	static const char paginas[3][41] = {
+		"abcdefghijklmnopqrstuvwxyz0123456789-_. ",
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_. ",
+		"!@#$%&*()+=/\\|?<>[]{}:;,.'\"`~^-_0123456 ",
+	};
+	int s = 0, pag = 0, esconde = 0;
+	char l[CV_SENHA_MAX + 40];
+
+	som_tocar(SOM_ABRIR);
+	for (;;) {
+		uint16_t b = botoes();
+		int n = strlen(buf);
+		if (b & PAD_LEFT)  s = s % 10 ? s - 1 : s + 9;
+		if (b & PAD_RIGHT) s = s % 10 == 9 ? s - 9 : s + 1;
+		if (b & PAD_UP)    s = (s + 30) % 40;
+		if (b & PAD_DOWN)  s = (s + 10) % 40;
+		if (b & PAD_L1)    pag = (pag + 2) % 3;
+		if (b & PAD_R1)    pag = (pag + 1) % 3;
+		if ((b & PAD_SELECT) && senha) esconde ^= 1;
+		if ((b & PAD_CROSS) && n < max) {
+			buf[n++] = paginas[pag][s];
+			buf[n] = 0;
+		}
+		if ((b & PAD_SQUARE) && n)
+			buf[--n] = 0;
+		if (b & PAD_START) {
+			if (n >= minimo)
+				return 1;
+			som_tocar(SOM_ERRO);
+		}
+		if (b & PAD_CIRCLE) {
+			som_tocar(SOM_VOLTAR);
+			return 0;
+		}
+
+		sprintf(l, "%d/%d", n, max);
+		cabecalho(tela, l);
+		texto_em(17, 42, titulo, CLARO);
+		janela(10, 56, 300, 19);
+		strcpy(l, buf);
+		if (esconde)
+			memset(l, '*', n);
+		strcpy(l + n, VSync(-1) >> 4 & 1 ? "_" : "");
+		const char *fim = l; // senha comprida: mostra o final
+		while (largura_de(NEGRITA, fim) > 280)
+			fim++;
+		escrever(NEGRITA, 17, 62, fim, AMARELO);
+		for (int i = 0; i < 40; i++) {
+			int x = 43 + i % 10 * 26, y = 84 + i / 10 * PASSO;
+			char c[3] = { paginas[pag][i], 0, 0 };
+			if (i == s)
+				selecao(x - 9, y, 18);
+			if (c[0] == ' ')
+				strcpy(c, "__");
+			escrever(NEGRITA, x - largura_de(NEGRITA, c) / 2, y + 4, c, i == s ? ESCURO : CLARO);
+		}
+		caixa(16, 146, 288, 1, 28, 35, 51);
+		texto_em(17, 154, B_L1 B_R1 "  Minúsculas, maiúsculas e sinais", CINZA);
+		if (senha)
+			texto_em(17, 170, B_SELECT "  Esconder ou mostrar a senha", CINZA);
+		texto_em(17, 186, ajuda, CINZA);
+		strcpy(l, B_XIS " Letra  " B_QUADRADO " Apagar  " B_BOLA " Voltar  " B_START " ");
+		strcat(l, fim_diz);
+		rodape(l);
+		quadro();
+	}
+}
+
+typedef struct { char nome[CV_REDE_MAX + 1]; int8_t sinal; uint8_t senha; } RedeWifi;
+
+// O nome vem do ar: só passa o que as letras do menu sabem desenhar. Pode ocupar menos que o original.
+static void rede_mostrar(char *d, const char *s) {
+	for (; *s; s++) {
+		uint8_t c = *s;
+		if (c == 0xc3 && ((uint8_t) s[1] & 0xc0) == 0x80) {
+			*d++ = c;
+			*d++ = *++s;
+		} else if ((c & 0xc0) != 0x80) { // o resto de uma letra desconhecida some
+			*d++ = c >= ' ' && c < 127 ? c : '?';
+		}
+	}
+	*d = 0;
+}
+
+// Como nome_caber, mas sem perder nem partir os acentos.
+static void rede_caber(char *d, const char *nome, int max, int f) {
+	strcpy(d, nome);
+	if (largura_de(f, d) <= max)
+		return;
+	for (int n = strlen(d); n && largura_de(f, d) > max - largura_de(f, "..");) {
+		if (((uint8_t) d[--n] & 0xc0) == 0x80)
+			n--;
+		d[n] = 0;
+	}
+	strcat(d, "..");
+}
+
+static void sinal_desenhar(int x, int y, int dbm, int escuro) {
+	const uint8_t *c = _rgb[_op.cor];
+	int n = dbm > -55 ? 4 : dbm > -67 ? 3 : dbm > -78 ? 2 : 1;
+	for (int i = 0; i < 4; i++) {
+		int k = i < n ? 2 : 0;
+		if (escuro)
+			bloco(C_TEXTO, x + i * 4, y + 8 - (i + 1) * 2, 3, (i + 1) * 2, k ? 0 : c[0] * 2 / 3, k ? 0 : c[1] * 2 / 3, k ? 0 : c[2] * 2 / 3);
+		else
+			caixa(x + i * 4, y + 8 - (i + 1) * 2, 3, (i + 1) * 2, k ? c[0] : 48, k ? c[1] : 56, k ? c[2] : 74);
+	}
+}
+
+static void tela_wifi(void) {
+	static RedeWifi redes[32];
+	static const char *const estados[] = { "Nenhuma rede configurada", "Conectando...", "Conectado", "Senha errada",
+		"Rede não encontrada", "Não deu para conectar" };
+	enum { VER, PROCURAR, LISTAR, ENVIAR_REDE, ENVIAR_SENHA } fase = VER;
+	const int linhas = 8;
+	char senha[CV_SENHA_MAX + 1] = "", nome[CV_REDE_MAX + 1], atual[CV_REDE_MAX + 1] = "", l[64];
+	uint8_t ip[4] = { 0 };
+	int total = 0, s = 0, topo = 0, procurou = 0, estado = -1, avisado = -1, sinal = 0, erro = 0, espera = 0, tentou = 0;
+
+	som_tocar(SOM_ABRIR);
+	esp_iniciar();
+	esp_pedir(CV_ESTADO, 0, 0);
+	for (;;) {
+		uint16_t b = botoes();
+		int n = esp_passo();
+		const uint8_t *d = esp_dados();
+
+		if (n == ESP_SEM_CARTAO || n == ESP_CALADO) {
+			erro = n;
+		} else if (n >= 0 && !espera) {
+			// chegou a resposta do pedido da fase
+			erro = 0;
+			espera = 1;
+			if (fase == VER && n >= 7) {
+				int k = n - 7 > CV_REDE_MAX ? CV_REDE_MAX : n - 7;
+				estado = faixa(d[1], CV_FALHOU, CV_FALHOU);
+				sinal  = (int8_t) d[2];
+				memcpy(ip, d + 3, 4);
+				memcpy(nome, d + 7, k);
+				nome[k] = 0;
+				rede_mostrar(atual, nome);
+				if (tentou && estado != CV_CONECTANDO && estado != avisado) {
+					som_tocar(estado == CV_CONECTADO ? SOM_ABRIR : SOM_ERRO);
+					vibrar(8);
+					tentou = 0;
+				}
+				avisado = estado;
+				if (!procurou && estado != CV_CONECTANDO) {
+					fase = PROCURAR;
+					espera = 90; // já: a lista é o que se quer ver
+				}
+			} else if (fase == PROCURAR) {
+				fase = LISTAR;
+				total = s = topo = 0;
+				procurou = 1;
+			} else if (fase == LISTAR && n >= 3) {
+				int i = d[2], p = 3;
+				while (i < 32 && p + 3 <= n && d[p + 2] <= CV_REDE_MAX && p + 3 + d[p + 2] <= n) {
+					redes[i].sinal = d[p];
+					redes[i].senha = d[p + 1];
+					memcpy(redes[i].nome, d + p + 3, d[p + 2]);
+					redes[i].nome[d[p + 2]] = 0;
+					p += 3 + d[p + 2];
+					i++;
+				}
+				if (d[0]) {
+					int andou = i > total;
+					total = i;
+					procurou = 2;
+					if (total >= d[1] || !andou)
+						fase = VER;
+					else
+						espera = 90;
+				}
+			} else if (fase == ENVIAR_REDE) {
+				fase = ENVIAR_SENHA;
+				espera = 90;
+			} else if (fase == ENVIAR_SENHA) {
+				memset(senha, 0, sizeof(senha));
+				estado = n && d[0] ? CV_CONECTANDO : CV_FALHOU;
+				avisado = -1;
+				tentou = 1;
+				fase = VER;
+			}
+		}
+		// o próximo pedido: 0,5 s depois, ou já
+		if (espera && ++espera > (fase == VER && estado != CV_CONECTANDO ? 120 : 30)) {
+			uint8_t de = total;
+			espera = 0;
+			if (fase == VER)
+				esp_pedir(CV_ESTADO, 0, 0);
+			else if (fase == PROCURAR)
+				esp_pedir(CV_PROCURAR, 0, 0);
+			else if (fase == LISTAR)
+				esp_pedir(CV_REDES, &de, 1);
+			else if (fase == ENVIAR_REDE)
+				esp_pedir(CV_REDE, redes[s].nome, strlen(redes[s].nome));
+			else
+				esp_pedir(CV_SENHA, senha, strlen(senha));
+		}
+
+		int ocupado = fase == ENVIAR_REDE || fase == ENVIAR_SENHA, lista = procurou == 2 && !erro;
+		if (b & (PAD_CIRCLE | PAD_TRIANGLE))
+			break;
+		if (erro) {
+			if (b & (PAD_CROSS | PAD_SQUARE)) {
+				erro = procurou = espera = 0;
+				fase = VER;
+				estado = -1;
+				esp_iniciar();
+				esp_pedir(CV_ESTADO, 0, 0);
+			}
+		} else if (!ocupado && lista && fase == VER) {
+			if ((b & PAD_UP) && total)
+				s = s ? s - 1 : total - 1;
+			if ((b & PAD_DOWN) && total)
+				s = s + 1 < total ? s + 1 : 0;
+			if (b & PAD_SQUARE) {
+				fase = PROCURAR;
+				procurou = 1;
+				espera = 90;
+			}
+			if ((b & PAD_CROSS) && total) {
+				rede_mostrar(nome, redes[s].nome);
+				senha[0] = 0;
+				if (!redes[s].senha || teclado("Senha do Wi-Fi", nome, "A senha fica guardada no ESP32, não no PSIO.", "Conectar", senha, CV_SENHA_MAX, 8, 1)) {
+					fase = ENVIAR_REDE;
+					espera = 90;
+				}
+				continue;
+			}
+		}
+
+		sprintf(l, "%d rede%s", total, total == 1 ? "" : "s");
+		cabecalho("Wi-Fi", lista ? l : 0);
+		if (erro) {
+			janela(10, 60, 300, 104);
+			texto_meio(160, 72, erro == ESP_SEM_CARTAO ? "Cartão de memória com Wi-Fi não encontrado" : "O ESP32 não respondeu", AMARELO);
+			static const char *const ajuda[2][4] = {
+				{ "Precisa de um PSXMemCard Gen2 ou parecido,", "com a firmware do PS1 Link e em modo PS1.", "Pode ficar na entrada 1 ou na 2.", "O resto do menu funciona sem ele." },
+				{ "O cartão está certo, mas falta o ESP32.", "Confira se ele está ligado na energia e se", "o cabo até o cartão passa dados.", "O resto do menu funciona sem ele." },
+			};
+			for (int i = 0; i < 4; i++)
+				texto_meio(160, 94 + i * 15, ajuda[erro == ESP_CALADO][i], CLARO);
+			rodape(B_XIS " Tentar de novo   " B_BOLA " Voltar");
+			quadro();
+			continue;
+		}
+		janela(10, 38, 300, 32);
+		if (ocupado)
+			texto_em(17, 43, "Enviando ao ESP32...", AMARELO);
+		else
+			texto_em(17, 43, estado < 0 ? "Falando com o ESP32..." : estados[estado], estado == CV_CONECTADO ? BRANCO : AMARELO);
+		if (estado == CV_CONECTADO && !ocupado) {
+			sinal_desenhar(288, 43, sinal, 0);
+			sprintf(l, "%d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+			texto_em(303 - largura(l), 57, l, CINZA);
+		}
+		if (estado > CV_SEM_REDE && !ocupado) {
+			rede_caber(l, atual, 180, LISA);
+			texto_em(17, 57, l, CLARO);
+		}
+		if (!lista) {
+			if (procurou)
+				texto_meio(160, 126, "Procurando redes...", CINZA);
+		} else if (!total) {
+			texto_meio(160, 120, "Nenhuma rede encontrada.", CLARO);
+			texto_meio(160, 136, "O ESP32 só enxerga redes de 2,4 GHz.", CINZA);
+		}
+		if (s < topo)
+			topo = s;
+		if (s >= topo + linhas)
+			topo = s - linhas + 1;
+		for (int i = topo; lista && i < topo + linhas && i < total; i++) {
+			int y = 78 + (i - topo) * PASSO;
+			if (i == s)
+				selecao(10, y, 290);
+			rede_mostrar(nome, redes[i].nome);
+			rede_caber(l, nome, 200, i == s ? NEGRITA : LISA);
+			escrever(i == s ? NEGRITA : LISA, 17, y + 4, l, i == s ? ESCURO : CLARO);
+			if (!redes[i].senha)
+				escrever(i == s ? NEGRITA : LISA, 234, y + 4, "Aberta", i == s ? ESCURO : CINZA);
+			sinal_desenhar(278, y + 3, redes[i].sinal, i == s);
+		}
+		if (lista && total > linhas) {
+			int h = linhas * PASSO * linhas / total;
+			caixa(306, 78 + (linhas * PASSO - h) * topo / (total - linhas), 2, h, 86, 98, 125);
+		}
+		rodape(lista && total ? B_XIS " Conectar   " B_QUADRADO " Procurar   " B_BOLA " Voltar" : lista ? B_QUADRADO " Procurar   " B_BOLA " Voltar" : B_BOLA " Voltar");
+		quadro();
+	}
+	memset(senha, 0, sizeof(senha));
+	som_tocar(SOM_VOLTAR);
+}
+
+/* Link: o que depende do ESP32. Só abre quando ele responde. */
+
+static void tela_link(void) {
+	static const char *const sim[] = { "Não", "Sim" }, *const onde[] = { "No canto direito", "No meio", "Não" };
+	static const char *const sons[] = { "Não", "Clássico", "Moeda", "Fanfarra" }, *const volumes[] = { "Normal", "Alto", "Baixo" };
+	static const char *const redes[] = { "Sem rede", "Conectando...", "Conectado", "Senha errada", "Rede não encontrada", "Não conectou" };
+	static const char *const contas[] = { "Entrar", "Entrando...", "", "Recusada", "Sem resposta" };
+	const struct { const char *nome; int *v, max; const char *const *t; const char *a, *b; } op[] = {
+		{ "Wi-Fi",              0, 0, 0, "Conecta o ESP32 à internet.", "Ele só enxerga redes de 2,4 GHz." },
+		{ "RetroAchievements",  0, 0, 0, "Sua conta do retroachievements.org.", "A senha não fica guardada no PSIO." },
+		{ "Conquistas no jogo", &_op.conquistas, 1, sim, "Liga as conquistas ao abrir um jogo.", "O jogo demora uns segundos a mais para abrir." },
+		{ "Aviso na tela",      &_op.aviso, 2, onde, "Onde aparece o nome da conquista,", "no alto da tela, durante o jogo." },
+		{ "Som da conquista",   &_op.toque, 3, sons, "Toca ao ganhar uma conquista. Ocupa memória:", "em jogo com conquistas demais, pode faltar alguma." },
+		{ "Volume do som",      &_op.volume, 2, volumes, "O quanto o som da conquista se destaca", "da música do jogo." },
+		{ "Luz da placa",       &_luz, 1, sim, "A luz colorida do ESP32.", "Verde é tudo pronto; dourada, conquista." },
+	};
+	enum { CONTA = 1 };
+	const int total = sizeof(op) / sizeof(op[0]);
+	char rede[CV_REDE_MAX + 1] = "", conta[CV_REDE_MAX + 1] = "", usuario[CV_REDE_MAX + 1] = "", senha[CV_SENHA_MAX + 1] = "", l[64];
+	int s = 0, estado = -1, estado_conta = -1, pedido = CV_ESTADO, espera = 0, fazer = 0, entrando = 0;
+
+	som_tocar(SOM_ABRIR);
+	esp_iniciar();
+	pedir_estado();
+	for (;;) {
+		uint16_t b = botoes();
+		int n = esp_passo();
+		const uint8_t *d = esp_dados();
+
+		if (n == ESP_SEM_CARTAO || n == ESP_CALADO) { // as Opções dizem o que falta
+			som_tocar(SOM_ERRO);
+			memset(senha, 0, sizeof(senha));
+			return;
+		}
+		if (n >= 0 && !espera) {
+			espera = 1;
+			if (pedido == CV_ESTADO && n >= 7) {
+				int k = n - 7 > CV_REDE_MAX ? CV_REDE_MAX : n - 7;
+				estado = faixa(d[1], CV_FALHOU, CV_FALHOU);
+				if (!_luz_mudou)
+					_luz = !(d[0] & 0x80);
+				memcpy(l, d + 7, k);
+				l[k] = 0;
+				rede_mostrar(rede, l);
+				pedido = CV_CONTA;
+				if (estado_conta < 0)
+					espera = 90;
+			} else if (pedido == CV_CONTA && n >= 1) {
+				int k = n - 1 > CV_REDE_MAX ? CV_REDE_MAX : n - 1;
+				estado_conta = faixa(d[0], CV_CONTA_SEM_RESPOSTA, CV_CONTA_SEM_RESPOSTA);
+				memcpy(l, d + 1, k);
+				l[k] = 0;
+				rede_mostrar(conta, l);
+				pedido = CV_ESTADO;
+				if (entrando && estado_conta != CV_CONTA_ENTRANDO) {
+					entrando = 0;
+					som_tocar(estado_conta == CV_CONTA_LIGADA ? SOM_ABRIR : SOM_ERRO);
+					vibrar(8);
+				}
+			} else if (pedido == CV_USUARIO) {
+				pedido = CV_ENTRAR;
+				espera = 90;
+			} else if (pedido == CV_ENTRAR || pedido == CV_SAIR) {
+				entrando = pedido == CV_ENTRAR;
+				memset(senha, 0, sizeof(senha));
+				pedido = CV_CONTA;
+				espera = 90;
+			} else {
+				pedido = CV_ESTADO;
+			}
+			if (fazer && pedido != CV_ENTRAR) { // o que se escolheu na tela passa na frente
+				pedido = fazer;
+				fazer  = 0;
+				espera = 90;
+			}
+		}
+		if (espera && ++espera > 30) {
+			espera = 0;
+			if (pedido == CV_USUARIO)
+				esp_pedir(pedido, usuario, strlen(usuario));
+			else if (pedido == CV_ENTRAR)
+				esp_pedir(pedido, senha, strlen(senha));
+			else if (pedido == CV_ESTADO)
+				pedir_estado();
+			else
+				esp_pedir(pedido, 0, 0);
+		}
+
+		if (b & PAD_UP)
+			s = s ? s - 1 : total - 1;
+		if (b & PAD_DOWN)
+			s = s + 1 < total ? s + 1 : 0;
+		if (b & (PAD_CIRCLE | PAD_TRIANGLE))
+			break;
+		int ocupado = fazer || pedido == CV_USUARIO || pedido == CV_ENTRAR || pedido == CV_SAIR || estado_conta == CV_CONTA_ENTRANDO;
+		int fora = op[s].v && op[s].v != &_luz && !_op.direto;
+		if (op[s].v) {
+			int a = (b & (PAD_RIGHT | PAD_CROSS)) ? 1 : (b & PAD_LEFT) ? -1 : 0, v = *op[s].v + a;
+			if (a && fora)
+				som_tocar(SOM_ERRO);
+			else if (a)
+				*op[s].v = v > op[s].max ? 0 : v < 0 ? op[s].max : v;
+			if (a && op[s].v == &_luz)
+				_luz_mudou = 1;
+			if (a && !fora && (op[s].v == &_op.toque || op[s].v == &_op.volume)) // para escolher de ouvido
+				som_ouvir(_op.toque - 1, _op.volume);
+		} else if (b & PAD_CROSS) {
+			if (s != CONTA) {
+				tela_wifi();
+				esp_iniciar();
+				pedido = CV_ESTADO;
+				espera = 0;
+				esp_pedir(pedido, 0, 0);
+			} else if (ocupado || estado_conta < 0) {
+				som_tocar(SOM_ERRO);
+			} else if (estado_conta == CV_CONTA_LIGADA) {
+				if (confirmar("Sair da conta do RetroAchievements?", "As conquistas já ganhas continuam no site."))
+					fazer = CV_SAIR;
+			} else if (estado != CV_CONECTADO) {
+				som_tocar(SOM_ERRO);
+			} else if (teclado("RetroAchievements", "Nome de usuário", "O mesmo do site retroachievements.org.", "Seguir", usuario, CV_REDE_MAX, 2, 0)
+					&& teclado("RetroAchievements", "Senha da conta", "O ESP32 usa a senha só para entrar.", "Entrar", senha, CV_SENHA_MAX, 1, 1)) {
+				fazer = CV_USUARIO;
+			} else {
+				memset(senha, 0, sizeof(senha));
+			}
+			continue;
+		}
+
+		cabecalho("Link", 0);
+		janela(10, 171, 298, 31);
+		const char *a1 = op[s].a, *a2 = op[s].b;
+		if (fora) {
+			a1 = "As conquistas só funcionam no modo Direto.";
+			a2 = "Mude o Modo de início, nas Opções.";
+		} else if (s == CONTA && estado_conta == CV_CONTA_LIGADA) {
+			a1 = "Conta ligada.";
+			a2 = B_XIS " sai dela neste ESP32.";
+		} else if (s == CONTA && estado >= 0 && estado != CV_CONECTADO) {
+			a1 = "Conecte o Wi-Fi primeiro.";
+			a2 = "";
+		} else if (s == CONTA && estado_conta == CV_CONTA_RECUSADA) {
+			a1 = "O site não aceitou o usuário ou a senha.";
+			a2 = B_XIS " tenta de novo.";
+		} else if (s == CONTA && estado_conta == CV_CONTA_SEM_RESPOSTA) {
+			a1 = "O site não respondeu. Veja se o Wi-Fi tem";
+			a2 = "internet e tente de novo.";
+		}
+		texto_em(17, 176, a1, CLARO);
+		texto_em(17, 189, a2, CLARO);
+		for (int i = 0; i < total; i++) {
+			int y = LISTA_Y + i * PASSO, f = i == s ? NEGRITA : LISA;
+			const char *v;
+			if (i == s)
+				selecao(10, y, 290);
+			if (op[i].v)
+				v = _op.direto || op[i].v == &_luz ? op[i].t[*op[i].v] : "Só no Direto";
+			else if (i == CONTA)
+				v = estado_conta < 0 ? "..." : ocupado ? contas[CV_CONTA_ENTRANDO] : estado_conta == CV_CONTA_LIGADA ? conta : contas[estado_conta];
+			else
+				v = estado < 0 ? "..." : estado == CV_CONECTADO && rede[0] ? rede : redes[estado];
+			rede_caber(l, v, 128, f);
+			escrever(f, 17, y + 4, op[i].nome, i == s ? ESCURO : op[i].v && op[i].v != &_luz && !_op.direto ? CINZA : CLARO);
+			escrever(f, 168, y + 4, l, i == s ? ESCURO : CINZA);
+		}
+		rodape(fora ? B_BOLA " Voltar" : op[s].v ? B_ESQ_DIR " Mudar   " B_BOLA " Voltar" : B_XIS " Abrir   " B_BOLA " Voltar");
+		quadro();
+	}
+	memset(senha, 0, sizeof(senha));
+	som_tocar(SOM_VOLTAR);
+}
+
 // Todos os botões da lista, que não cabem no rodapé.
 static void tela_botoes(void) {
 	static const char *const b1[] = { B_XIS, B_START, B_QUADRADO, B_TRIANGULO, B_BOLA, B_CIMA_BAIXO, B_ESQ_DIR " " B_L1 B_R1, B_L2 B_R2, B_SELECT };
@@ -2327,6 +2942,7 @@ static void tela_opcoes(void) {
 		{ "Protetor de tela",     &_op.protetor, 0, 1, sim, "Escurece a tela quando o menu fica parado,", "para não marcar a TV." },
 		{ "Tela: esquerda/direita",        &_op.x,      -20, 20, 0, "Move a imagem do menu para os lados,", "se ela estiver cortada na TV." },
 		{ "Tela: cima/baixo",     &_op.y,      -16, 16, 0, "Move a imagem do menu para cima ou para", "baixo, se ela estiver cortada na TV." },
+		{ "Link",                    0, 0, 0, 0, "Internet e conquistas do RetroAchievements,", "pelo ESP32 ligado ao cartão de memória." },
 		{ "Botões do menu",          0, 0, 0, 0, "O que cada botão faz na lista de jogos.", "" },
 		{ "Informações do sistema",  0, 0, 0, 0, "Versões do menu, do PSIO e do console.", "" },
 		{ "Diagnóstico do sistema",  0, 0, 0, 0, "Testes do cartucho, do cartão e do controle.", "" },
@@ -2337,10 +2953,26 @@ static void tela_opcoes(void) {
 	int s = 0, topo = 0, az = _op.az;
 	char l[16];
 	__typeof__(_op) antes = _op;
+	static const char *const link_falta[2][2] = {
+		{ "Falta o cartão de memória com o PS1 Link", "(PSXMemCard ou parecido, em modo PS1)." },
+		{ "O cartão está certo, mas o ESP32 não responde.", "Confira a energia dele e o cabo até o cartão." },
+	};
+	int link = ESP_ESPERANDO, link_espera = 0; // o ESP32 está lá? confere sem parar o menu
 
 	som_tocar(SOM_ABRIR);
+	esp_iniciar();
+	esp_pedir(CV_ESTADO, 0, 0);
 	for (;;) {
 		uint16_t b = botoes();
+		int achou = esp_passo();
+		if (achou != ESP_ESPERANDO && !link_espera) {
+			link = achou;
+			link_espera = 1;
+		}
+		if (link_espera && ++link_espera > 120) {
+			link_espera = 0;
+			esp_pedir(CV_ESTADO, 0, 0);
+		}
 		if (b & PAD_UP)
 			s = s ? s - 1 : total - 1;
 		if (b & PAD_DOWN)
@@ -2361,7 +2993,18 @@ static void tela_opcoes(void) {
 					video_ajustar();
 			}
 		} else if (b & PAD_CROSS) {
-			if (s == total - 4)
+			if (s == total - 5) {
+				if (link < 0) {
+					som_tocar(SOM_ERRO);
+				} else {
+					tela_link();
+					link = ESP_ESPERANDO; // confere outra vez
+					link_espera = 0;
+					esp_iniciar();
+					esp_pedir(CV_ESTADO, 0, 0);
+				}
+			}
+			else if (s == total - 4)
 				tela_botoes();
 			else if (s == total - 3)
 				tela_info();
@@ -2382,15 +3025,15 @@ static void tela_opcoes(void) {
 			topo = s - linhas + 1;
 		barra_rolagem(306, topo, total, linhas);
 		janela(10, 171, 298, 31);
-		texto_em(17, 176, fora ? _op.direto ? "Só vale no modo de início Midboot." : "Sai do jogo pelo controle. Para usar, mude o" : op[s].a, CLARO);
-		texto_em(17, 189, fora ? _op.direto ? "No Direto o console não reinicia." : "Modo de início para Direto." : op[s].b, CLARO);
+		texto_em(17, 176, fora ? _op.direto ? "Só vale no modo de início Midboot." : "Sai do jogo pelo controle. Para usar, mude o" : s == total - 5 && link < ESP_ESPERANDO ? link_falta[link == ESP_CALADO][0] : op[s].a, CLARO);
+		texto_em(17, 189, fora ? _op.direto ? "No Direto o console não reinicia." : "Modo de início para Direto." : s == total - 5 && link < ESP_ESPERANDO ? link_falta[link == ESP_CALADO][1] : op[s].b, CLARO);
 		for (int i = topo; i < topo + linhas && i < total; i++) {
 			int y = LISTA_Y + (i - topo) * PASSO;
 			if (i == s)
 				selecao(10, y, 290);
 			escrever(i == s ? NEGRITA : LISA, 17, y + 4, op[i].nome, i == s ? ESCURO : so_no_outro_modo(op[i].v) ? CINZA : CLARO);
 			if (!op[i].v) {
-				texto_em(200, y + 4, "...", i == s ? ESCURO : CINZA);
+				texto_em(200, y + 4, i != total - 5 ? "..." : link >= 0 ? "Conectado" : link == ESP_ESPERANDO ? "Procurando..." : "Não encontrado", i == s ? ESCURO : CINZA);
 				continue;
 			}
 			if (so_no_outro_modo(op[i].v)) {
@@ -2400,7 +3043,7 @@ static void tela_opcoes(void) {
 			sprintf(l, "%d", *op[i].v);
 			escrever(i == s ? NEGRITA : LISA, 200, y + 4, op[i].t ? op[i].t[*op[i].v] : l, i == s ? ESCURO : CINZA);
 		}
-		rodape(fora ? B_BOLA " Voltar" : op[s].v ? B_ESQ_DIR " Mudar   " B_BOLA " Voltar" : B_XIS " Abrir   " B_BOLA " Voltar");
+		rodape(fora || (s == total - 5 && link < 0) ? B_BOLA " Voltar" : op[s].v ? B_ESQ_DIR " Mudar   " B_BOLA " Voltar" : B_XIS " Abrir   " B_BOLA " Voltar");
 		quadro();
 	}
 	som_tocar(SOM_VOLTAR);
@@ -2518,6 +3161,75 @@ static void tela_carregando(void) {
 }
 
 // Nomes sem a região, a não ser que o vizinho fique com o mesmo nome.
+/* Ícones da internet e do RetroAchievements no alto da lista. Sem o ESP32, nada aparece. */
+
+static int _tem_link, _tem_rede, _tem_conta;
+
+// Uma troca curta por quadro, só enquanto espera a resposta. Sem resposta, demora para perguntar de novo.
+static void link_vigiar(void) {
+	static int vez = -1, op = CV_ESTADO, espera, falhas;
+	if (espera) {
+		espera--;
+		return;
+	}
+	if (vez != esp_vez()) { // primeira vez, ou outra tela usou a conversa
+		if (vez < 0 || falhas)
+			esp_iniciar();
+		if (op == CV_ESTADO)
+			pedir_estado();
+		else
+			esp_pedir(op, 0, 0);
+		vez = esp_vez();
+		return;
+	}
+	int n = esp_passo();
+	if (n == ESP_ESPERANDO)
+		return;
+	vez = -2;
+	if (n < 0) {
+		// o ESP32 demora a acordar; depois de um tempo, quem não tem um não precisa pagar por isso
+		espera = ++falhas < 5 ? 180 : 1800;
+		if (falhas > 1)
+			_tem_link = _tem_rede = _tem_conta = 0;
+		op = CV_ESTADO;
+		return;
+	}
+	falhas = 0;
+	if (op == CV_ESTADO) {
+		_tem_link = n >= 7;
+		_tem_rede = n >= 7 && esp_dados()[1] == CV_CONECTADO;
+		op = CV_CONTA;
+	} else {
+		_tem_conta = n && esp_dados()[0] == CV_CONTA_LIGADA;
+		op = CV_ESTADO;
+		espera = 180;
+	}
+}
+
+static void icone(int x, int y, const uint16_t *d, int linhas, int aceso) {
+	const uint8_t *c = _rgb[_op.cor];
+	for (int j = 0; j < linhas; j++)
+		for (int i = 0; i < 11; i++) {
+			int n = 0;
+			while (i + n < 11 && d[j] >> (10 - i - n) & 1)
+				n++;
+			if (n)
+				caixa(x + i, y + j, n, 1, aceso ? c[0] : 62, aceso ? c[1] : 70, aceso ? c[2] : 88);
+			i += n;
+		}
+}
+
+// Devolve onde os ícones começam; fim é onde eles precisam acabar.
+static int link_desenhar(int fim) {
+	static const uint16_t rede[]  = { 0x0f8, 0x306, 0x471, 0x18c, 0x070, 0x088, 0x020 };
+	static const uint16_t trofeu[] = { 0x1fc, 0x3fe, 0x2fa, 0x2fa, 0x1fc, 0x0f8, 0x070, 0x020, 0x0f8 };
+	if (!_tem_link)
+		return fim;
+	icone(fim - 11, 20, trofeu, 9, _tem_rede && _tem_conta);
+	icone(fim - 27, 21, rede, 7, _tem_rede);
+	return fim - 27;
+}
+
 static void lista_desenhar(int w) {
 	static char n[3][64]; // anterior, atual e seguinte
 	char l[64];
@@ -2628,11 +3340,21 @@ static void tela_lista(void) {
 		int estreita = capas_na_lista() && _nv, w = estreita ? 196 : 290, x;
 		sprintf(l, "%d / %d", _nv ? _sel + 1 : 0, _nv);
 		x = cabecalho(_demo ? "Demo" : _na_raiz ? "Jogos" : "Pasta", _aviso[0] ? 0 : l) + 12;
+		link_vigiar();
+		int livre = link_desenhar(_aviso[0] ? 304 : 304 - largura_de(MIUDA, l) - 10);
 		if (_aviso[0]) {
-			texto_em(x, 19, _aviso, AMARELO);
+			static int mostrou;
+			int cabe = largura_de(LISA, _aviso) <= livre - 8 - x; // nome_caber é para nomes de arquivo: troca os acentos
+			if (!cabe)
+				nome_caber(l, _aviso, livre - 8 - x, LISA);
+			texto_em(x, 19, cabe ? _aviso : l, AMARELO);
+			if (++mostrou > 240 && strncmp(_aviso, "Erro", 4)) // 4 segundos, e a contagem de jogos volta; erro fica
+				_aviso[0] = 0;
+			if (!_aviso[0])
+				mostrou = 0;
 		} else if (_busca[0]) {
 			sprintf(l, "Busca: \"%s\"", _busca);
-			nome_caber(l, l, 232 - x, LISA);
+			nome_caber(l, l, (livre < 240 ? livre - 8 : 232) - x, LISA);
 			texto_em(x, 19, l, AMARELO);
 		}
 		barra_rolagem(estreita ? 210 : 306, _topo, _nv, LINHAS);

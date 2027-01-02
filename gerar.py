@@ -42,24 +42,30 @@ FLAGS = """-O2 -Wall -Wextra -G0 -ffreestanding -fno-builtin -nostdlib -fdata-se
 
 def compilar_residente(obra: Path):
     """O programa que fica na memória durante o jogo roda em outro endereço; por isso é ligado à parte e entra no menu como dados."""
-    elf, bruto = obra / "residente.elf", obra / "residente.bin"
-    rodar(GCC, *FLAGS, "-Os", "-nostdlib", "-static", "-T", AQUI / "src/residente/residente.ld", "-o", elf,
-          AQUI / "src/residente/entrada.S", AQUI / "src/residente/residente.c")
-    rodar(SDK / "bin/mipsel-none-elf-objcopy", "-O", "binary", elf, bruto)
-    b = bruto.read_bytes()
-    b += bytes(-len(b) % 4)
-    (obra / "residente.h").write_text("static const uint32_t _residente[] = {" +
-                                ",".join(map(hex, struct.unpack(f"<{len(b) // 4}I", b))) + "};\n")
+    r = AQUI / "src/residente"
+    texto = ""
+    agente = ["-DCONQUISTAS", "-fno-jump-tables", "-fno-tree-loop-distribute-patterns", "-fno-tree-scev-cprop",
+              "-fno-move-loop-invariants", "-fno-caller-saves", "-fno-tree-dominator-opts", r / "agente.c"]
+    for nome, ld, extra in (("residente", "residente", []), ("conquistas", "conquistas", [*agente, "-Wl,--defsym=TABELA=2152"]),
+                            ("conquistas_som", "conquistas", [*agente, "-DSOM", "-Wl,--defsym=TABELA=1272"])):
+        elf, bruto = obra / f"{nome}.elf", obra / f"{nome}.bin"
+        rodar(GCC, *FLAGS, "-Os", "-nostdlib", "-static", "-T", r / f"{ld}.ld", "-o", elf,
+              r / "entrada.S", r / "residente.c", *extra)
+        rodar(SDK / "bin/mipsel-none-elf-objcopy", "-O", "binary", elf, bruto)
+        b = bruto.read_bytes()
+        b += bytes(-len(b) % 4)
+        texto += f"static const uint32_t _{nome}[] = {{" + ",".join(map(hex, struct.unpack(f"<{len(b) // 4}I", b))) + "};\n"
+    (obra / "residente.h").write_text(texto)
 
 
-def compilar(obra: Path, fontes: Path, nome: str) -> bytes:
+def compilar(obra: Path, fontes: Path, nome: str, mais="") -> bytes:
     libs = SDK / "lib/libpsn00b/release"
     objs = []
     for c in sorted(fontes.glob("*.c")):
         o = obra / (c.stem + ".o")
         rodar(GCC, *FLAGS, "-I", obra, "-isystem", SDK / "include/libpsn00b", "-c", c, "-o", o)
         objs.append(o)
-    nomes = "psxgpu psxgte psxspu psxpress psxsio psxetc psxapi smd lzp c".split()
+    nomes = "psxgpu psxgte psxspu psxpress psxsio psxetc psxapi smd lzp c".split() + mais.split()
     rodar(GCC, "-nostdlib", "-static", "-G0", "-Wl,-gc-sections",
           "-T", SDK / "lib/libpsn00b/ldscripts/exe.ld", "-o", obra / f"{nome}.elf", *objs,
           "-Wl,--start-group", *[libs / f"lib{n}_exe_nogprel.a" for n in nomes], "-lgcc",

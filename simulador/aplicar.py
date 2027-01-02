@@ -5,7 +5,13 @@ import sys
 from pathlib import Path
 
 psx = Path(sys.argv[1]) / "src/psx"
-shutil.copy(Path(__file__).with_name("psio_sim.inc"), psx / "psio_sim.inc")
+aqui = Path(__file__).resolve().parent
+shutil.copy(aqui / "psio_sim.inc", psx / "psio_sim.inc")
+shutil.copy(aqui / "esp_falso.inc", psx / "input/esp_falso.inc")
+shutil.copy(aqui / "../esp32/menu_link.h", psx / "input/menu_link.h")
+for h in ("link_core.h", "font5x7.h"):
+    shutil.copy(aqui / "../esp32" / h, psx / "input" / h)
+shutil.copy(aqui / "../src/conversa.h", psx / "input/conversa.h")
 
 
 def trocar(arq, pares):
@@ -45,5 +51,18 @@ trocar("psx.cpp", [
      'namespace MDFN_IEN_PSX { bool PsioSim_PediuReinicio(void); }\n\n'
      'static void Emulate(EmulateSpecStruct *espec)\n{\n pscpu_timestamp_t timestamp = 0;\n\n'
      ' if(PsioSim_PediuReinicio())\n  PSX_Reset(false);\n'),
+])
+trocar("input/memcard.cpp", [
+    ('#include "memcard.h"\n\nnamespace MDFN_IEN_PSX\n{\n',
+     '#include "memcard.h"\n#include <chrono>\n#include <cstdio>\n#include <cstdlib>\n#include <cstring>\n#include <deque>\n'
+     '#include "menu_link.h"\n#include "link_core.h"\n\nnamespace MDFN_IEN_PSX\n{\n#include "esp_falso.inc"\nstatic int PsioSim_cartoes;\n'),
+    (' uint8 transmit_buffer;\n uint32 transmit_count;\n};\n',
+     ' uint8 transmit_buffer;\n uint32 transmit_count;\n PsioEsp::Troca esp;\n int entrada = PsioSim_cartoes++ % 8;\n};\n'),
+    ("\telse\n\t{\n\t if(command == 'S')\n",
+     "\telse if(command == 0x2A && PsioEsp::Ativo(entrada))\n\t{\n\t esp = PsioEsp::Troca();\n\t command_phase = 3000;\n"
+     "\t transmit_buffer = 0;\n\t transmit_count = 1;\n\t}\n\telse\n\t{\n\t if(command == 'S')\n"),
+    ("  else if(command_phase == 2)\n  {\n",
+     "  else if(command_phase == 3000)\n  {\n\tint r = esp.Byte(receive_buffer);\n\ttransmit_buffer = r;\n\ttransmit_count = r >= 0;\n"
+     "\tif(r < 0)\n\t command_phase = -1;\n  }\n  else if(command_phase == 2)\n  {\n"),
 ])
 print("aplicado")

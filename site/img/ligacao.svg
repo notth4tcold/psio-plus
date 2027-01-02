@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -4 740 198" width="1110" height="297" role="img" aria-label="O PSXMemCard Gen2 fica no PlayStation e se liga por cabo à entrada USB da placa. O carregador vai na entrada COM da placa."><style>text{font:15px sans-serif;fill:#e8ecf4}.p{fill:#9aa5b8;font-size:13px}</style><rect x="-20" y="-4" width="740" height="198" rx="12" fill="#101820"/>
+<g fill="none" stroke="#3a4a61" stroke-width="2"><rect x="8" y="40" width="190" height="110" rx="12"/><rect x="290" y="40" width="190" height="110" rx="12"/><rect x="572" y="85" width="120" height="65" rx="12"/></g>
+<g fill="#1e2a3a" stroke="#78aaff" stroke-width="2"><rect x="146" y="56" width="52" height="30" rx="5"/><rect x="290" y="56" width="52" height="30" rx="5"/><rect x="428" y="103" width="52" height="30" rx="5"/></g>
+<g fill="none" stroke-width="4" stroke-linecap="round"><path d="M202 71H286" stroke="#78aaff"/><path d="M484 118H568" stroke="#ffc24a"/></g>
+<text x="24" y="112">PSXMemCard Gen2</text><text class="p" x="24" y="133">no PlayStation</text>
+<text x="306" y="112">Placa ESP32</text><text x="299" y="76" style="font-size:13px">USB</text><text x="436" y="123" style="font-size:13px">COM</text><text x="155" y="76" style="font-size:13px">USB</text>
+<text x="588" y="114">Carregador</text><text class="p" x="588" y="134">5 V</text>
+<text class="p" x="244" y="30" text-anchor="middle">cabo de dados</text><text class="p" x="526" y="172" text-anchor="middle">energia</text>
+</svg>
