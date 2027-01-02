@@ -1,0 +1,6 @@
+# só o site pronto entra na imagem; o MENU.SYS da Sony e o resto ficam fora
+*
+!Caddyfile
+!saida
+saida/*
+!saida/site

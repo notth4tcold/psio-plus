@@ -37,6 +37,7 @@ ACENTUADAS = []
 for letra, base, ac in zip("áàâãéêíóôõúüçñÁÀÂÃÉÊÍÓÔÕÚÜÇÑ", "aaaaeeiooouucnAAAAEEIOOOUUCN",
                            "agudo grave circ til agudo circ agudo agudo circ til agudo trema ced til".split() * 2):
     ACENTUADAS.append((letra, base, ac))
+ACENTUADAS.append(("÷", "?", "virada"))  # o ¿ do espanhol; idiomas.py troca um pelo outro
 
 SIMBOLOS = {
     "TRIANGULO": (5, "...#... ...#... ..#.#.. ..#.#.. .#...#. .#...#. #######"),
@@ -47,6 +48,8 @@ SIMBOLOS = {
 PLACAS = ["START", "SELECT", "L1", "R1", "L2", "R2"]
 FIGURAS = {
     "PASTA": "ddd...... ddddddddd dDDDDDDDd dDDDDDDDd dDDDDDDDd ddddddddd",
+    "OLHO": "....11111.... ..11.....11.. .1...111...1. 1...11111...1 1...11111...1 .1...111...1. ..11.....11.. ....11111....",
+    "OLHO_FECHADO": "...........e. ....eeeee.e.. ..ee.....e... .e...eee.e.e. e...eeeee...e e...eeee....e .e..eeee...e. ..ee.....ee.. ..e.eeeee.... .e...........",
     "DISCO": "..eee.. .eeeee. eee.eee ee...ee eee.eee .eeeee. ..eee..",
 }
 
@@ -70,7 +73,9 @@ def pontos_letra(base, acento=None):
     if acento and base == "i":
         cols = [0, 0x44, 0x7C, 0x40, 0]
     pts = {(x, y) for x, col in enumerate(cols) for y in range(8) if col >> y & 1}
-    if acento:
+    if acento == "virada":
+        pts = {(4 - x, 6 - y) for x, y in pts}
+    elif acento:
         pts |= {(x, y - (2 if alta else 0)) for x, y in ACENTOS[acento]}
         if acento == "ced":
             pts |= {(2, 7)}
@@ -191,7 +196,7 @@ def lisas():
     tabs, v = [], 0
     for n in LISAS:
         alt, u, tab = medidas[n][0], 0, [(0, 0, 0, 5 if n == "GRANDE" else 3)]
-        for c in [*range(33, 127), *(ord(x[0]) for x in ACENTUADAS)]:
+        for c in [*range(33, 127), *(ord(x[0].replace("÷", "¿")) for x in ACENTUADAS)]:
             av, g = dados[n][c]
             w = len(g[0])
             if u + w > 256:
@@ -205,6 +210,19 @@ def lisas():
         v += alt + 1
         tabs.append(tab)
     return px, tabs, [medidas[n] for n in LISAS]
+
+
+def logo(lado=40):
+    """A lua e o mais (site/img/logo.svg, 96x96), um ao lado do outro: cada um recebe a sua cor no menu."""
+    def lua(x, y):
+        return (x - 45) ** 2 + (y - 51) ** 2 < 41 ** 2 and (x - 62) ** 2 + (y - 36) ** 2 > 31 ** 2
+
+    def mais(x, y):
+        a, b = abs(x - 67), abs(y - 31)
+        return a < 17 and b < 5.5 or b < 17 and a < 5.5
+    k, fino = 96 / lado, 8
+    return [[round(15 * sum(f((x + (i + .5) / fino) * k, (y + (j + .5) / fino) * k) for i in range(fino) for j in range(fino)) / fino ** 2)
+             for f in (lua, mais) for x in range(lado)] for y in range(lado)]
 
 
 def palavras_de(px):
@@ -248,6 +266,7 @@ def gerar(destino: Path):
     s += "".join("{ " + ", ".join("{%d, %d, %d, %d}" % g for g in tab) + " },\n" for tab in tabs) + "};\n"
     for n, p in (("_clara_pal", clara), ("_escura_pal", escura)):
         s += vetor("uint32_t", n, [p[i] | p[i + 1] << 16 for i in range(0, 16, 2)], "0x{:08x}")
+    s += "#define LOGO_LADO 40\n" + vetor("uint32_t", "_logo_px", palavras_de(logo()), "0x{:x}")
     s += vetor("uint32_t", "_lisa_px", palavras_de(px), "0x{:x}")
     destino.write_text(s)
     return t

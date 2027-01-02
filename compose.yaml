@@ -1,0 +1,34 @@
+name: psio-plus
+
+services:
+  site:
+    image: psio-plus-site:local
+    build: .
+    # volta sozinho quando o computador liga, junto com o Docker
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    pids_limit: 100
+    ports:
+      # sem IP fixo: no início do computador o Wi-Fi pode ainda não ter endereço
+      - "${WEB_BIND:-0.0.0.0}:${HTTPS_PORT:-8017}:8443"
+    environment:
+      SITE_HOST: ${SITE_HOST:-localhost}
+    volumes:
+      - caddy_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/versoes.json"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy_data:

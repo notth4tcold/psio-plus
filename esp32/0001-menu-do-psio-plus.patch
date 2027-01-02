@@ -295,10 +295,19 @@ index 7b815ec..8eec54b 100644
 +void live_popup_place(int where);                       // CV_AVISO_... in conversa.h: what the Psio Plus menu asked for
  void live_account_changed();                            // the saved login changed (ra.cpp)
 diff --git a/firmware/src/main.cpp b/firmware/src/main.cpp
-index fa4c0ad..3e1a1ec 100644
+index fa4c0ad..76c5036 100644
 --- a/firmware/src/main.cpp
 +++ b/firmware/src/main.cpp
-@@ -21,6 +21,10 @@
+@@ -3,8 +3,6 @@
+ // interface, /api and MQTT. The card is powered by the console, so "card on the bus" = "console on".
+ // This board must not feed 5 V into the cable (USB-OTG pad open); power it from its COM port.
+ #include <Arduino.h>
+-#include <ArduinoOTA.h>
+-#include <ESPmDNS.h>
+ #include <Preferences.h>
+ #include <WebServer.h>
+ #include <WiFi.h>
+@@ -21,6 +19,10 @@
  #include "link.h"
  #include "link_core.h"
  #include "live.h"
@@ -309,7 +318,7 @@ index fa4c0ad..3e1a1ec 100644
  #include "ra.h"
  #include "ui.h"
  
-@@ -56,7 +60,7 @@ static volatile bool cards_wanted;
+@@ -56,7 +58,7 @@ static volatile bool cards_wanted;
  // card's console with everything else: every read goes through the splitter, which hands them over
  // as frames and leaves the console's own text.
  static ps1link::Splitter splitter;
@@ -318,7 +327,7 @@ index fa4c0ad..3e1a1ec 100644
  static volatile uint32_t link_seen_ms, link_dropped;
  
  // ---------------------------------------------------------------- USB host
-@@ -118,6 +122,10 @@ static void card_read(std::string &raw, uint32_t ms, bool until_prompt) {
+@@ -118,6 +120,10 @@ static void card_read(std::string &raw, uint32_t ms, bool until_prompt) {
              frame.length = (uint8_t)count;
              memcpy(frame.data, bytes, count);
              link_seen_ms = millis();
@@ -329,7 +338,7 @@ index fa4c0ad..3e1a1ec 100644
              if (!xQueueSend(link_frames, &frame, 0)) link_dropped = link_dropped + 1;
          });
          if (raw.size() > 24000) return;
-@@ -222,6 +230,19 @@ static void pump_task(void *) {
+@@ -222,6 +228,19 @@ static void pump_task(void *) {
      }
  }
  
@@ -349,7 +358,7 @@ index fa4c0ad..3e1a1ec 100644
  // The folders of MemoryCards/PS1 and the channels each one has.
  static void refresh_cards() {
      bool ok;
-@@ -663,7 +684,8 @@ static bool wifi_join() {
+@@ -663,7 +682,8 @@ static bool wifi_join() {
      if (known) {
          wifi_pin(last);
          WiFi.begin();
@@ -359,7 +368,7 @@ index fa4c0ad..3e1a1ec 100644
          if (WiFi.status() != WL_CONNECTED) {
              WiFi.disconnect();
              wifi_pin(nullptr);
-@@ -671,7 +693,7 @@ static bool wifi_join() {
+@@ -671,7 +691,7 @@ static bool wifi_join() {
      }
      if (WiFi.status() != WL_CONNECTED) {
          WiFi.begin();   // the network this board already knows (saved by /api/wifi or by the SC64 Link firmware)
@@ -368,7 +377,7 @@ index fa4c0ad..3e1a1ec 100644
      }
      if (WiFi.status() != WL_CONNECTED) return false;
      if (!known || memcmp(last, WiFi.BSSID(), 6)) {
-@@ -695,6 +717,50 @@ static void wifi_loop() {
+@@ -695,6 +715,48 @@ static void wifi_loop() {
      }
  }
  
@@ -411,15 +420,13 @@ index fa4c0ad..3e1a1ec 100644
 +    static bool started;
 +    if (started) return;
 +    started = true;
-+    MDNS.begin("ps1link");
-+    MDNS.addService("http", "tcp", 80);
 +    mqtt_start();
 +}
 +
  void setup() {
      Serial.begin(115200);
      // Internal RAM is scarce (Wi-Fi, USB host, TLS and the task stacks share ~300 KiB) while nearly
-@@ -711,6 +777,8 @@ void setup() {
+@@ -711,6 +773,8 @@ void setup() {
      card_lock = xSemaphoreCreateMutex();
      state_lock = xSemaphoreCreateMutex();
      new_devs = xQueueCreate(8, sizeof(uint8_t));
@@ -428,7 +435,7 @@ index fa4c0ad..3e1a1ec 100644
      link_frames = xQueueCreate(600, sizeof(LinkFrame));   // ten seconds of them: live.cpp stops for that long on a slow answer from the server
      // The factory MAC from the chip, not WiFi.macAddress(): before the radio starts that one leaves
      // the buffer untouched, which gave this board a different (garbage) id on every boot.
-@@ -718,7 +786,7 @@ void setup() {
+@@ -718,7 +782,7 @@ void setup() {
      char id[7];
      snprintf(id, sizeof id, "%02x%02x%02x", (unsigned)(mac >> 24) & 0xff, (unsigned)(mac >> 32) & 0xff, (unsigned)(mac >> 40) & 0xff);
      device_id = id;
@@ -437,7 +444,7 @@ index fa4c0ad..3e1a1ec 100644
  
      usb_host_config_t host_config = {};
      host_config.intr_flags = ESP_INTR_FLAG_LEVEL1;
-@@ -737,17 +805,19 @@ void setup() {
+@@ -737,17 +801,19 @@ void setup() {
  
      WiFi.mode(WIFI_STA);
      WiFi.setHostname("ps1link");
@@ -453,18 +460,32 @@ index fa4c0ad..3e1a1ec 100644
 +        // network stack with freed memory in its lists (a crash in udp_input, seen on 2027-01-02).
 +        Serial.println("wifi: no network, waiting for the Psio Plus menu");
      } else {
-         Serial.printf("wifi: http://%s  http://ps1link.local  (access point %s, channel %d, %d dBm)\n", WiFi.localIP().toString().c_str(), WiFi.BSSIDstr().c_str(), WiFi.channel(), WiFi.RSSI());
+-        Serial.printf("wifi: http://%s  http://ps1link.local  (access point %s, channel %d, %d dBm)\n", WiFi.localIP().toString().c_str(), WiFi.BSSIDstr().c_str(), WiFi.channel(), WiFi.RSSI());
 -        MDNS.begin("ps1link");
 -        MDNS.addService("http", "tcp", 80);
 -        mqtt_start();
++        Serial.printf("wifi: %s  (access point %s, channel %d, %d dBm)\n", WiFi.localIP().toString().c_str(), WiFi.BSSIDstr().c_str(), WiFi.channel(), WiFi.RSSI());
 +        network_services();
      }
 +    menu_ligando = false;
      web.on("/", []() {
          web.sendHeader("Content-Encoding", "gzip");
          web.send_P(200, "text/html; charset=utf-8", (const char *)UI, UI_SIZE);
-@@ -777,6 +847,15 @@ void loop() {
-     ArduinoOTA.handle();
+@@ -767,16 +833,23 @@ void setup() {
+     web.on("/api/restart", HTTP_POST, []() { send_json("{\"ok\":true}"); restart_soon = true; });
+     ra_begin(web, FW_VERSION);
+     live_begin(web, FW_VERSION);
+-    web.begin();
+-    ArduinoOTA.setHostname("ps1link");
+-    ArduinoOTA.begin();
++    // Psio Plus: the web server and the update over Wi-Fi stay off. Neither asks for a password, so anyone on the
++    // same network could change saves or replace this program. The menu and the USB installer do their work.
+ }
+ 
+ void loop() {
+-    web.handleClient();
+-    ArduinoOTA.handle();
++    delay(1);
      mqtt_loop();
      wifi_loop();
 +    ra_menu_loop();

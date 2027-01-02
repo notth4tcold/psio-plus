@@ -15,7 +15,8 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI / "ferramentas"))
-import fonte  # noqa: E402
+import fonte
+import idiomas  # noqa: E402
 
 SDK = AQUI / "sdk"
 SETOR, DADOS = 2352, 2048
@@ -231,6 +232,7 @@ def main():
     if not GCC.exists():
         sys.exit("falta o kit de compilação: rode ferramentas/preparar.sh")
     fonte.gerar(AQUI / "src/fonte.h")
+    idiomas.gerar(AQUI / "src/idiomas.h", [AQUI / "src/main.c", AQUI / "src/controle.c"])
     compilar_residente(obra)
     exe = compilar(obra, AQUI / "src", "menu")
     demo = compilar(obra, AQUI / "src/demo", "demo")

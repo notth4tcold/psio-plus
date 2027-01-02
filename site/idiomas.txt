@@ -1,0 +1,1267 @@
+# Textos do site: português (a chave, igual à da página), inglês, espanhol e japonês.
+
+Psio Plus: um menu novo para o PSIO
+Psio Plus: a new menu for the PSIO
+Psio Plus: un menú nuevo para el PSIO
+Psio Plus: PSIOの新しいメニュー
+
+Início
+Home
+Inicio
+ホーム
+
+Cartão e capas
+Card and covers
+Tarjeta y carátulas
+カードと画像
+
+Um menu novo para o seu PSIO
+A new menu for your PSIO
+Un menú nuevo para tu PSIO
+PSIOに新しいメニューを
+
+O <b>Psio Plus</b> é um menu aberto e gratuito para o PSIO, o cartucho que carrega jogos de PlayStation 1 pelo cartão SD. Feito pela comunidade, para a comunidade.
+<b>Psio Plus</b> is a free and open menu for the PSIO, the cartridge that loads PlayStation 1 games from an SD card. Made by the community, for the community.
+<b>Psio Plus</b> es un menú abierto y gratuito para el PSIO, el cartucho que carga juegos de PlayStation 1 desde la tarjeta SD. Hecho por la comunidad, para la comunidad.
+<b>Psio Plus</b>は、SDカードからPlayStation 1のゲームを読み込むカートリッジ「PSIO」のための、無料でオープンなメニューです。コミュニティが、コミュニティのために作りました。
+
+Instalar no cartão
+Install on the card
+Instalar en la tarjeta
+カードに入れる
+
+Ver o código
+See the code
+Ver el código
+コードを見る
+
+Sua coleção, com capas
+Your collection, with covers
+Tu colección, con carátulas
+コレクションを画像つきで
+
+A lista anda rápido com 10 ou com 1000 jogos, e as capas carregam sem travar o controle.
+The list stays fast with 10 or 1000 games, and covers load without holding up the controller.
+La lista va rápida con 10 o con 1000 juegos, y las carátulas cargan sin trabar el mando.
+ゲームが10本でも1000本でも一覧は速く動きます。画像の読み込み中も操作は止まりません。
+
+Aperte X para ver a região, os discos e o código do jogo antes de abrir.
+Press X to see the region, the discs and the game code before opening it.
+Pulsa X para ver la región, los discos y el código del juego antes de abrirlo.
+Xボタンで、起動する前に地域、ディスクの枚数、ゲームのコードを確認できます。
+
+Ache qualquer jogo
+Find any game
+Encuentra cualquier juego
+どのゲームもすぐ見つかる
+
+Digite duas letras e a lista já diminui. Também dá para pular de letra em letra com L2 e R2.
+Type two letters and the list already gets shorter. You can also jump from letter to letter with L2 and R2.
+Escribe dos letras y la lista ya se acorta. También puedes saltar de letra en letra con L2 y R2.
+2文字入れるだけで一覧が絞られます。L2とR2で次の文字へ移ることもできます。
+
+Conquistas no PS1 de verdade
+Achievements on a real PS1
+Logros en una PS1 de verdad
+本物のPS1で実績を
+
+Com uma placa ESP32 e o PSXMemCard Gen2, o console entra no Wi-Fi e você ganha conquistas do <b>RetroAchievements</b> enquanto joga, com aviso e som na tela.
+With an ESP32 board and the PSXMemCard Gen2, the console joins your Wi-Fi and you earn <b>RetroAchievements</b> while you play, with a notice and a sound on screen.
+Con una placa ESP32 y el PSXMemCard Gen2, la consola entra en el Wi-Fi y ganas logros de <b>RetroAchievements</b> mientras juegas, con aviso y sonido en pantalla.
+ESP32基板とPSXMemCard Gen2があれば、本体がWi-Fiにつながり、遊びながら<b>RetroAchievements</b>の実績を獲得できます。画面の通知と音でお知らせします。
+
+<a href="link.html">Como montar o Psio Plus Link</a>
+<a href="link.html">How to set up Psio Plus Link</a>
+<a href="link.html">Cómo montar Psio Plus Link</a>
+<a href="link.html">Psio Plus Linkの作り方</a>
+
+Volte ao menu sem levantar
+Back to the menu without getting up
+Vuelve al menú sin levantarte
+座ったままメニューに戻る
+
+No modo de início <b>Direto</b>, segure <b>L1 + L2 + R1 + R2 + Select + Start</b> e o jogo volta para a lista.
+In <b>Direct</b> start mode, hold <b>L1 + L2 + R1 + R2 + Select + Start</b> and the game returns to the list.
+En el modo de inicio <b>Directo</b>, mantén <b>L1 + L2 + R1 + R2 + Select + Start</b> y el juego vuelve a la lista.
+起動方法が<b>ダイレクト</b>のとき、<b>L1 + L2 + R1 + R2 + Select + Start</b>を押し続けると一覧に戻ります。
+
+Opções que se explicam
+Options that explain themselves
+Opciones que se explican
+わかりやすい設定
+
+Vídeo, região, modo de início, sons, cores e mais. Cada opção diz na tela o que faz.
+Video, region, start mode, sounds, colors and more. Each option says on screen what it does.
+Vídeo, región, modo de inicio, sonidos, colores y más. Cada opción dice en pantalla lo que hace.
+映像、地域、起動方法、音、色など。それぞれの働きが画面に表示されます。
+
+Capas em um clique
+Covers in one click
+Carátulas en un clic
+画像はワンクリックで
+
+A página <a href="cartao.html">Cartão e capas</a> lê o seu cartão no navegador, baixa as capas que faltam e instala o menu. Só precisa do Chrome ou do Edge, no computador.
+The <a href="cartao.html">Card and covers</a> page reads your card in the browser, downloads the missing covers and installs the menu. All you need is Chrome or Edge, on a computer.
+La página <a href="cartao.html">Tarjeta y carátulas</a> lee tu tarjeta en el navegador, descarga las carátulas que faltan e instala el menú. Solo necesitas Chrome o Edge, en el ordenador.
+<a href="cartao.html">カードと画像</a>のページは、ブラウザーでカードを読み、足りない画像をダウンロードし、メニューを入れます。必要なのはパソコンのChromeかEdgeだけです。
+
+Como começar
+Getting started
+Cómo empezar
+はじめかた
+
+Tire o cartão SD do PSIO e ponha no computador.
+Take the SD card out of the PSIO and put it in the computer.
+Saca la tarjeta SD del PSIO y ponla en el ordenador.
+PSIOからSDカードを抜き、パソコンに入れます。
+
+Abra <a href="cartao.html"><b>Cartão e capas</b></a>: a página instala o menu e baixa as capas que faltam.
+Open <a href="cartao.html"><b>Card and covers</b></a>: the page installs the menu and downloads the missing covers.
+Abre <a href="cartao.html"><b>Tarjeta y carátulas</b></a>: la página instala el menú y descarga las carátulas que faltan.
+<a href="cartao.html"><b>カードと画像</b></a>を開きます。このページがメニューを入れ、足りない画像をダウンロードします。
+
+Devolva o cartão ao PSIO e ligue o console. Pronto!
+Put the card back in the PSIO and turn on the console. Done!
+Devuelve la tarjeta al PSIO y enciende la consola. ¡Listo!
+カードをPSIOに戻し、本体の電源を入れれば完了です。
+
+Quer Wi-Fi e conquistas? Siga a página <a href="link.html"><b>Psio Plus Link</b></a>.
+Want Wi-Fi and achievements? Follow the <a href="link.html"><b>Psio Plus Link</b></a> page.
+¿Quieres Wi-Fi y logros? Sigue la página <a href="link.html"><b>Psio Plus Link</b></a>.
+Wi-Fiと実績も使うなら、<a href="link.html"><b>Psio Plus Link</b></a>のページへ進んでください。
+
+É seguro?
+Is it safe?
+¿Es seguro?
+安全ですか?
+
+O Psio Plus <b>não grava firmware</b> no PSIO: ele é só um arquivo no cartão SD. Para desfazer, a própria página devolve o menu antigo. No cartucho, ele só salva as suas opções, e pergunta antes.
+Psio Plus <b>does not write firmware</b> to the PSIO: it is just a file on the SD card. To undo it, the page itself puts the old menu back. On the cartridge it only saves your options, and it asks first.
+Psio Plus <b>no graba firmware</b> en el PSIO: es solo un archivo en la tarjeta SD. Para deshacerlo, la propia página devuelve el menú antiguo. En el cartucho solo guarda tus opciones, y pregunta antes.
+Psio PlusはPSIOの<b>ファームウェアを書き換えません</b>。SDカードに置く1つのファイルです。元に戻すときは、このページが前のメニューを戻します。カートリッジに保存するのは設定だけで、その前に必ず確認します。
+
+Testado num PlayStation Fat com PSIO de firmware 2.8. No firmware 2.7 e em outros consoles, ainda falta testar: conte como foi no <a href="https://github.com/notth4tcold/psio-plus/issues">GitHub</a>.
+Tested on a PlayStation Fat with a PSIO on firmware 2.8. Firmware 2.7 and other consoles still need testing: tell us how it went on <a href="https://github.com/notth4tcold/psio-plus/issues">GitHub</a>.
+Probado en una PlayStation Fat con un PSIO de firmware 2.8. El firmware 2.7 y otras consolas aún están por probar: cuenta cómo te fue en <a href="https://github.com/notth4tcold/psio-plus/issues">GitHub</a>.
+PlayStation Fatとファームウェア2.8のPSIOで動作を確認しました。ファームウェア2.7と他の本体は未確認です。結果を<a href="https://github.com/notth4tcold/psio-plus/issues">GitHub</a>で教えてください。
+
+Obrigado a quem abriu o caminho
+Thanks to those who paved the way
+Gracias a quienes abrieron el camino
+道を開いてくれた方々へ
+
+de ludufre
+by ludufre
+de ludufre
+ludufre
+
+A inspiração do Psio Plus: mostrou, no Super Nintendo, como um menu da comunidade pode ser.
+The inspiration for Psio Plus: it showed, on the Super Nintendo, what a community menu can be.
+La inspiración de Psio Plus: mostró, en la Super Nintendo, cómo puede ser un menú de la comunidad.
+Psio Plusのきっかけ。コミュニティのメニューに何ができるかを、スーパーファミコンで示しました。
+
+de Hudson Brendon
+by Hudson Brendon
+de Hudson Brendon
+Hudson Brendon
+
+A base do Psio Plus Link: as conquistas no PS1 e o programa que vai no PSXMemCard Gen2.
+The base of Psio Plus Link: the achievements on the PS1 and the program that goes in the PSXMemCard Gen2.
+La base de Psio Plus Link: los logros en PS1 y el programa que va en el PSXMemCard Gen2.
+Psio Plus Linkの土台。PS1の実績機能と、PSXMemCard Gen2に入れるプログラムです。
+
+da equipe sd2psXtd
+by the sd2psXtd team
+del equipo sd2psXtd
+sd2psXtdチーム
+
+O programa aberto de cartão de memória sobre o qual o PS1 Link foi feito.
+The open memory card program that PS1 Link was built on.
+El programa abierto de tarjeta de memoria sobre el que se hizo PS1 Link.
+PS1 Linkの元になった、オープンなメモリーカード用プログラムです。
+
+da comunidade
+by the community
+de la comunidad
+コミュニティ
+
+As conquistas dos jogos antigos.
+The achievements for classic games.
+Los logros de los juegos clásicos.
+昔のゲームのための実績です。
+
+de xlenore
+by xlenore
+de xlenore
+xlenore
+
+A coleção de capas que a página baixa.
+The cover collection this page downloads from.
+La colección de carátulas que descarga la página.
+このページがダウンロードする画像のコレクションです。
+
+de Lameguy64
+by Lameguy64
+de Lameguy64
+Lameguy64
+
+O kit aberto com que o menu é feito.
+The open kit the menu is made with.
+El kit abierto con el que se hace el menú.
+メニューの開発に使っているオープンなキットです。
+
+Psio Plus, por notth4tcold. Código aberto, GPL 3.
+Psio Plus, by notth4tcold. Open source, GPL 3.
+Psio Plus, por notth4tcold. Código abierto, GPL 3.
+Psio Plus 作者: notth4tcold オープンソース、GPL 3
+
+A lista de jogos do Psio Plus, com a capa do jogo escolhido ao lado
+The Psio Plus game list, with the cover of the chosen game beside it
+La lista de juegos de Psio Plus, con la carátula del juego elegido al lado
+Psio Plusのゲーム一覧。選んだゲームの画像が横に出ている
+
+Detalhes de um jogo: capa, região e número de discos
+Details of a game: cover, region and number of discs
+Detalles de un juego: carátula, región y número de discos
+ゲームの詳細。画像、地域、ディスクの枚数
+
+A busca, com um teclado na tela
+The search, with an on-screen keyboard
+La búsqueda, con un teclado en pantalla
+画面のキーボードを使った検索
+
+Aviso de conquista na tela durante Crash Bandicoot
+Achievement notice on screen during Crash Bandicoot
+Aviso de logro en pantalla durante Crash Bandicoot
+Crash Bandicootのプレイ中に出た実績の通知
+
+Um jogo sendo aberto, com a capa e a barra de andamento
+A game being opened, with its cover and a progress bar
+Un juego abriéndose, con la carátula y la barra de progreso
+ゲームの起動中。画像と進み具合のバー
+
+A tela de opções, com a explicação da opção escolhida
+The options screen, explaining the chosen option
+La pantalla de opciones, con la explicación de la opción elegida
+設定画面。選んだ項目の説明が出ている
+
+A página Cartão e capas com uma coleção aberta
+The Card and covers page with a collection open
+La página Tarjeta y carátulas con una colección abierta
+コレクションを開いた「カードと画像」のページ
+
+Link: Wi-Fi e conquistas no Psio Plus
+Link: Wi-Fi and achievements in Psio Plus
+Link: Wi-Fi y logros en Psio Plus
+Link: Psio PlusのWi-Fiと実績
+
+Wi-Fi e conquistas do RetroAchievements no seu PlayStation 1, pelo menu Psio Plus. Esta página instala os programas da placa ESP32 e do PSXMemCard Gen2, e também atualiza a placa.
+Wi-Fi and RetroAchievements on your PlayStation 1, from the Psio Plus menu. This page installs the programs for the ESP32 board and the PSXMemCard Gen2, and also updates the board.
+Wi-Fi y logros de RetroAchievements en tu PlayStation 1, desde el menú Psio Plus. Esta página instala los programas de la placa ESP32 y del PSXMemCard Gen2, y también actualiza la placa.
+Psio PlusのメニューからPlayStation 1でWi-FiとRetroAchievementsの実績を使えます。このページでESP32基板とPSXMemCard Gen2にプログラムを入れ、基板の更新もできます。
+
+Abra em outro navegador
+Open this in another browser
+Ábrelo en otro navegador
+別のブラウザーで開いてください
+
+Este não consegue gravar os aparelhos. Use o <b>Chrome</b> ou o <b>Edge</b>, num computador.
+This one cannot write to the devices. Use <b>Chrome</b> or <b>Edge</b>, on a computer.
+Este no puede grabar los aparatos. Usa <b>Chrome</b> o <b>Edge</b>, en un ordenador.
+このブラウザーでは機器に書き込めません。パソコンの<b>Chrome</b>か<b>Edge</b>を使ってください。
+
+Versões
+Versions
+Versiones
+バージョン
+
+Placa ESP32
+ESP32 board
+Placa ESP32
+ESP32基板
+
+Recebe novidades. Para atualizar, refaça só o passo 1.
+Gets new features. To update, repeat only step 1.
+Recibe novedades. Para actualizar, repite solo el paso 1.
+新しい機能が加わります。更新するときは手順1だけを行います。
+
+Instale uma vez. Não há atualização prevista.
+Install it once. No updates are planned.
+Instálalo una vez. No hay actualizaciones previstas.
+一度入れるだけです。更新の予定はありません。
+
+Menu Psio Plus
+Psio Plus menu
+Menú Psio Plus
+Psio Plusメニュー
+
+Ou mais novo. Instale pela página <a href="cartao.html">Cartão e capas</a>.
+Or newer. Install it from the <a href="cartao.html">Card and covers</a> page.
+O más nuevo. Instálalo desde la página <a href="cartao.html">Tarjeta y carátulas</a>.
+これ以降の版。<a href="cartao.html">カードと画像</a>のページから入れます。
+
+O que você precisa
+What you need
+Qué necesitas
+必要なもの
+
+<b>PSXMemCard Gen2</b>, da BitFunx: o memory card com entrada USB. Um memory card comum não serve.
+<b>PSXMemCard Gen2</b>, by BitFunx: the memory card with a USB port. A regular memory card will not work.
+<b>PSXMemCard Gen2</b>, de BitFunx: la tarjeta de memoria con entrada USB. Una tarjeta común no sirve.
+BitFunxの<b>PSXMemCard Gen2</b>。USB端子のあるメモリーカードです。普通のメモリーカードは使えません。
+
+<b>ESP32-S3 N16R8</b>, a placa com duas entradas USB-C: <b>USB</b> e <b>COM</b>.
+<b>ESP32-S3 N16R8</b>, the board with two USB-C ports: <b>USB</b> and <b>COM</b>.
+<b>ESP32-S3 N16R8</b>, la placa con dos entradas USB-C: <b>USB</b> y <b>COM</b>.
+<b>ESP32-S3 N16R8</b>。<b>USB</b>と<b>COM</b>の2つのUSB-C端子がある基板です。
+
+<b>PSIO</b> com o menu Psio Plus.
+<b>PSIO</b> with the Psio Plus menu.
+<b>PSIO</b> con el menú Psio Plus.
+Psio Plusメニューの入った<b>PSIO</b>。
+
+Dois <b>cabos USB</b>, um deles de dados para ligar a placa ao PSXMemCard Gen2, e um carregador de 5 V.
+Two <b>USB cables</b>, one of them a data cable to connect the board to the PSXMemCard Gen2, and a 5 V charger.
+Dos <b>cables USB</b>, uno de ellos de datos para unir la placa al PSXMemCard Gen2, y un cargador de 5 V.
+<b>USBケーブル</b>2本(うち1本は基板とPSXMemCard Gen2をつなぐデータ用)と、5Vの充電器。
+
+<b>Antes de começar</b>, copie para o computador o que há no microSD do PSXMemCard Gen2. São os seus saves. A instalação não mexe neles, mas é bom ter uma cópia.
+<b>Before you start</b>, copy everything on the PSXMemCard Gen2 microSD to the computer. Those are your saves. The installation does not touch them, but it is good to have a copy.
+<b>Antes de empezar</b>, copia al ordenador lo que hay en la microSD del PSXMemCard Gen2. Son tus partidas guardadas. La instalación no las toca, pero conviene tener una copia.
+<b>始める前に</b>、PSXMemCard Gen2のmicroSDの中身をパソコンにコピーしてください。セーブデータが入っています。インストールで変わることはありませんが、コピーがあると安心です。
+
+Sua placa ESP32 é usada? Olhe atrás dela: os dois pontinhos <b>USB-OTG</b> não podem estar unidos com solda, ou ela manda energia para o PSXMemCard Gen2 e pode danificá-lo. As novas vêm certas.
+Is your ESP32 board used? Look at the back: the two small <b>USB-OTG</b> pads must not be joined with solder, or it sends power to the PSXMemCard Gen2 and may damage it. New boards come right.
+¿Tu placa ESP32 es usada? Mira por detrás: los dos puntitos <b>USB-OTG</b> no pueden estar unidos con soldadura, o enviará corriente al PSXMemCard Gen2 y puede dañarlo. Las nuevas vienen bien.
+ESP32基板は中古ですか? 裏側を見てください。2つの小さな<b>USB-OTG</b>の接点がはんだでつながっていると、PSXMemCard Gen2に電気が流れて壊れることがあります。新品なら問題ありません。
+
+<span class="n">1</span>Placa ESP32
+<span class="n">1</span>ESP32 board
+<span class="n">1</span>Placa ESP32
+<span class="n">1</span>ESP32基板
+
+Ligue a placa ao computador pela entrada <b>COM</b>.
+Connect the board to the computer through the <b>COM</b> port.
+Conecta la placa al ordenador por la entrada <b>COM</b>.
+基板の<b>COM</b>端子をパソコンにつなぎます。
+
+Clique em <b>Instalar ou atualizar</b>, aqui embaixo, e escolha <b>USB Single Serial</b> na lista. No Windows, o nome pode ter <b>CH343</b>.
+Click <b>Install or update</b>, below, and choose <b>USB Single Serial</b> in the list. On Windows, the name may include <b>CH343</b>.
+Haz clic en <b>Instalar o actualizar</b>, aquí abajo, y elige <b>USB Single Serial</b> en la lista. En Windows, el nombre puede llevar <b>CH343</b>.
+下の<b>インストールまたは更新</b>を押し、一覧から<b>USB Single Serial</b>を選びます。Windowsでは名前に<b>CH343</b>が入ることがあります。
+
+Se a placa já tem o Psio Plus Link, ela só é atualizada: o <b>Wi-Fi e a sua conta continuam</b> nela.
+If the board already has Psio Plus Link, it is only updated: <b>your Wi-Fi and account stay</b> on it.
+Si la placa ya tiene Psio Plus Link, solo se actualiza: <b>el Wi-Fi y tu cuenta siguen</b> en ella.
+すでにPsio Plus Linkが入っている基板は更新だけを行い、<b>Wi-Fiとアカウントはそのまま残ります</b>。
+
+Instalar ou atualizar
+Install or update
+Instalar o actualizar
+インストールまたは更新
+
+Ver a versão da placa
+See the board version
+Ver la versión de la placa
+基板のバージョンを見る
+
+Continuar <b>apaga tudo</b> o que há nesta placa e instala o Psio Plus Link.
+Continuing <b>erases everything</b> on this board and installs Psio Plus Link.
+Continuar <b>borra todo</b> lo que hay en esta placa e instala Psio Plus Link.
+続けると、この基板の中身を<b>すべて消去</b>し、Psio Plus Linkを入れます。
+
+Apagar e instalar
+Erase and install
+Borrar e instalar
+消去してインストール
+
+Cancelar
+Cancel
+Cancelar
+キャンセル
+
+A placa não aparece na lista
+The board is not in the list
+La placa no aparece en la lista
+基板が一覧に出ない
+
+Cancele, tire o cabo e abra a lista de novo: a porta que sumiu é a dela. Se nenhuma some, o cabo pode ser só de energia. Troque por um de dados.
+Cancel, unplug the cable and open the list again: the port that disappeared is the board. If none disappears, the cable may be power only. Use a data cable.
+Cancela, quita el cable y abre la lista otra vez: el puerto que desapareció es el suyo. Si no desaparece ninguno, el cable puede ser solo de corriente. Cámbialo por uno de datos.
+キャンセルしてケーブルを抜き、もう一度一覧を開きます。消えたものが基板です。何も消えないときは充電専用ケーブルかもしれません。データ用に替えてください。
+
+Também dá para usar a entrada <b>USB</b> da placa: segure o botão <b>BOOT</b> dela enquanto liga o cabo.
+You can also use the board's <b>USB</b> port: hold its <b>BOOT</b> button while you plug in the cable.
+También puedes usar la entrada <b>USB</b> de la placa: mantén su botón <b>BOOT</b> mientras conectas el cable.
+基板の<b>USB</b>端子も使えます。基板の<b>BOOT</b>ボタンを押したままケーブルをつないでください。
+
+No Linux, a porta aparece mas não abre
+On Linux, the port shows up but does not open
+En Linux, el puerto aparece pero no abre
+Linuxでポートは出るが開けない
+
+Seu usuário precisa de permissão. Rode o comando do seu sistema, saia da sessão e entre de novo:
+Your user needs permission. Run the command for your system, log out and log in again:
+Tu usuario necesita permiso. Ejecuta el comando de tu sistema, cierra la sesión y vuelve a entrar:
+ユーザーに権限が必要です。お使いのシステムのコマンドを実行し、ログアウトしてから入り直してください。
+
+Quero começar do zero
+I want to start from scratch
+Quiero empezar de cero
+最初からやり直したい
+
+Apaga a placa inteira, com o Wi-Fi e a conta, e instala tudo de novo.
+Erases the whole board, including the Wi-Fi and the account, and installs everything again.
+Borra la placa entera, con el Wi-Fi y la cuenta, e instala todo de nuevo.
+Wi-Fiとアカウントも含めて基板をすべて消去し、入れ直します。
+
+Apagar e instalar do zero
+Erase and install from scratch
+Borrar e instalar de cero
+消去して最初から入れる
+
+Tire o PSXMemCard Gen2 do console e deixe o microSD dentro dele. Comece com o cabo USB <b>fora do computador</b>.
+Take the PSXMemCard Gen2 out of the console and leave the microSD in it. Start with the USB cable <b>unplugged from the computer</b>.
+Saca el PSXMemCard Gen2 de la consola y deja la microSD dentro. Empieza con el cable USB <b>fuera del ordenador</b>.
+PSXMemCard Gen2を本体から抜きます。microSDは入れたままにします。USBケーブルは<b>パソコンから外した状態</b>で始めてください。
+
+Segure o botão <b>BT1</b> do PSXMemCard Gen2: com a tela virada para você, é o de baixo, à esquerda da entrada USB.
+Hold the <b>BT1</b> button on the PSXMemCard Gen2: with the screen facing you, it is the lower one, to the left of the USB port.
+Mantén el botón <b>BT1</b> del PSXMemCard Gen2: con la pantalla hacia ti, es el de abajo, a la izquierda de la entrada USB.
+PSXMemCard Gen2の<b>BT1</b>ボタンを押し続けます。画面を自分に向けたとき、USB端子の左にある下のボタンです。
+
+Com o BT1 apertado, ligue o cabo no computador. Quando aparecer um disco chamado <b>RPI-RP2</b>, pode soltar.
+With BT1 held down, plug the cable into the computer. When a disk called <b>RPI-RP2</b> appears, you can let go.
+Con BT1 pulsado, conecta el cable al ordenador. Cuando aparezca un disco llamado <b>RPI-RP2</b>, puedes soltar.
+BT1を押したままケーブルをパソコンにつなぎます。<b>RPI-RP2</b>というディスクが出たら放してかまいません。
+
+Clique em <b>Instalar no PSXMemCard Gen2</b>, aqui embaixo, escolha o disco <b>RPI-RP2</b> e permita que a página grave nele. Não tire o cabo: ele reinicia sozinho.
+Click <b>Install on the PSXMemCard Gen2</b>, below, choose the <b>RPI-RP2</b> disk and allow the page to write to it. Do not unplug the cable: it restarts by itself.
+Haz clic en <b>Instalar en el PSXMemCard Gen2</b>, aquí abajo, elige el disco <b>RPI-RP2</b> y permite que la página grabe en él. No quites el cable: se reinicia solo.
+下の<b>PSXMemCard Gen2に入れる</b>を押し、<b>RPI-RP2</b>ディスクを選んで、書き込みを許可します。自動で再起動するので、ケーブルは抜かないでください。
+
+Quando a tela dele acender, clique em <b>Conferir</b> e escolha <b>Pico</b> na lista. Só ponha no console depois de aparecer <b>Tudo certo</b>.
+When its screen lights up, click <b>Check</b> and choose <b>Pico</b> in the list. Only put it in the console after you see <b>All good</b>.
+Cuando se encienda su pantalla, haz clic en <b>Comprobar</b> y elige <b>Pico</b> en la lista. Ponlo en la consola solo después de ver <b>Todo bien</b>.
+画面がついたら<b>確認</b>を押し、一覧から<b>Pico</b>を選びます。<b>問題ありません</b>と出てから本体に差してください。
+
+Instalar no PSXMemCard Gen2
+Install on the PSXMemCard Gen2
+Instalar en el PSXMemCard Gen2
+PSXMemCard Gen2に入れる
+
+Conferir
+Check
+Comprobar
+確認
+
+O Conferir vê se o programa entrou e se ele está em modo PS1. Se estiver em modo PS2, a página corrige: nesse modo ele pode danificar o PlayStation 1.
+Check looks at whether the program went in and whether it is in PS1 mode. If it is in PS2 mode, the page fixes it: in that mode it can damage the PlayStation 1.
+Comprobar mira si el programa entró y si está en modo PS1. Si está en modo PS2, la página lo corrige: en ese modo puede dañar la PlayStation 1.
+「確認」は、プログラムが入ったか、PS1モードかを調べます。PS2モードならページが直します。そのままではPlayStation 1を壊すおそれがあります。
+
+O disco RPI-RP2 não apareceu
+The RPI-RP2 disk did not appear
+El disco RPI-RP2 no apareció
+RPI-RP2ディスクが出ない
+
+Tire o cabo e tente de novo, com o BT1 apertado antes de ligar. Se continuar, use o botão <b>Boot</b>, na lateral esquerda, no lugar do BT1.
+Unplug the cable and try again, pressing BT1 before plugging it in. If that fails, use the <b>Boot</b> button, on the left side, instead of BT1.
+Quita el cable e inténtalo otra vez, con BT1 pulsado antes de conectar. Si sigue igual, usa el botón <b>Boot</b>, en el lado izquierdo, en lugar de BT1.
+ケーブルを抜き、BT1を押してからつなぎ直してください。それでも出ないときは、BT1の代わりに左側面の<b>Boot</b>ボタンを使います。
+
+No Linux, o Chrome recusa o disco: "contains system files"
+On Linux, Chrome refuses the disk: "contains system files"
+En Linux, Chrome rechaza el disco: "contains system files"
+LinuxのChromeでディスクが開けない: "contains system files"
+
+É por causa da pasta em que o disco foi montado. Há dois jeitos:
+It is because of the folder where the disk was mounted. There are two ways around it:
+Es por la carpeta en la que se montó el disco. Hay dos formas:
+ディスクがマウントされたフォルダが原因です。方法は2つあります。
+
+<b>Copiar na mão:</b> <a href="sd2psx-link.uf2" download="">baixe o arquivo</a>, copie-o para dentro do RPI-RP2 e clique em Conferir.
+<b>Copy it yourself:</b> <a href="sd2psx-link.uf2" download="">download the file</a>, copy it into RPI-RP2 and click Check.
+<b>Copiar a mano:</b> <a href="sd2psx-link.uf2" download="">descarga el archivo</a>, cópialo dentro de RPI-RP2 y haz clic en Comprobar.
+<b>手でコピーする:</b> <a href="sd2psx-link.uf2" download="">ファイルをダウンロード</a>し、RPI-RP2の中にコピーして「確認」を押します。
+
+<b>Abrir o disco em outra pasta:</b> rode o comando abaixo no terminal, clique em Instalar de novo e escolha a pasta <b>RPI-RP2</b> da sua pasta pessoal. <pre>mkdir -p ~/RPI-RP2 &amp;&amp; sudo mount --bind "/run/media/$USER/RPI-RP2" ~/RPI-RP2</pre> No fim, desfaça com <code>sudo umount ~/RPI-RP2</code>.
+<b>Open the disk in another folder:</b> run the command below in the terminal, click Install again and choose the <b>RPI-RP2</b> folder in your home folder. <pre>mkdir -p ~/RPI-RP2 &amp;&amp; sudo mount --bind "/run/media/$USER/RPI-RP2" ~/RPI-RP2</pre> When you finish, undo it with <code>sudo umount ~/RPI-RP2</code>.
+<b>Abrir el disco en otra carpeta:</b> ejecuta el comando de abajo en la terminal, haz clic en Instalar otra vez y elige la carpeta <b>RPI-RP2</b> de tu carpeta personal. <pre>mkdir -p ~/RPI-RP2 &amp;&amp; sudo mount --bind "/run/media/$USER/RPI-RP2" ~/RPI-RP2</pre> Al final, deshazlo con <code>sudo umount ~/RPI-RP2</code>.
+<b>別のフォルダで開く:</b> 下のコマンドをターミナルで実行し、もう一度インストールを押して、ホームフォルダの<b>RPI-RP2</b>を選びます。 <pre>mkdir -p ~/RPI-RP2 &amp;&amp; sudo mount --bind "/run/media/$USER/RPI-RP2" ~/RPI-RP2</pre> 終わったら<code>sudo umount ~/RPI-RP2</code>で元に戻します。
+
+Instalar na mão ou voltar à versão oficial
+Install by hand or go back to the official version
+Instalar a mano o volver a la versión oficial
+手で入れる、公式版に戻す
+
+<a href="sd2psx-link.uf2" download="">Baixe o arquivo</a>, copie-o para dentro do disco RPI-RP2 e clique em Conferir. Ele serve só para o PSXMemCard Gen2 e o sd2psx: não use em outros modelos.
+<a href="sd2psx-link.uf2" download="">Download the file</a>, copy it into the RPI-RP2 disk and click Check. It is only for the PSXMemCard Gen2 and the sd2psx: do not use it on other models.
+<a href="sd2psx-link.uf2" download="">Descarga el archivo</a>, cópialo dentro del disco RPI-RP2 y haz clic en Comprobar. Sirve solo para el PSXMemCard Gen2 y el sd2psx: no lo uses en otros modelos.
+<a href="sd2psx-link.uf2" download="">ファイルをダウンロード</a>し、RPI-RP2ディスクにコピーして「確認」を押します。PSXMemCard Gen2とsd2psx専用です。他の機種には使わないでください。
+
+Para voltar atrás, copie do mesmo jeito uma <a href="https://github.com/sd2psXtd/firmware/releases">versão oficial do sd2psXtd</a>.
+To go back, copy an <a href="https://github.com/sd2psXtd/firmware/releases">official sd2psXtd version</a> in the same way.
+Para volver atrás, copia del mismo modo una <a href="https://github.com/sd2psXtd/firmware/releases">versión oficial de sd2psXtd</a>.
+元に戻すには、同じ方法で<a href="https://github.com/sd2psXtd/firmware/releases">sd2psXtdの公式版</a>をコピーします。
+
+<span class="n">3</span>Ligue tudo
+<span class="n">3</span>Connect everything
+<span class="n">3</span>Conecta todo
+<span class="n">3</span>すべてつなぐ
+
+no PlayStation
+in the PlayStation
+en la PlayStation
+PlayStationに差す
+
+Carregador
+Charger
+Cargador
+充電器
+
+cabo de dados
+data cable
+cable de datos
+データ用ケーブル
+
+energia
+power
+corriente
+電源
+
+Ponha o PSXMemCard Gen2 no console, em qualquer uma das duas entradas.
+Put the PSXMemCard Gen2 in the console, in either of the two slots.
+Pon el PSXMemCard Gen2 en la consola, en cualquiera de las dos ranuras.
+PSXMemCard Gen2を本体に差します。2つの差込口のどちらでもかまいません。
+
+Ligue a entrada <b>USB</b> da placa à entrada USB do PSXMemCard Gen2, com o cabo de dados.
+Connect the board's <b>USB</b> port to the USB port of the PSXMemCard Gen2, with the data cable.
+Conecta la entrada <b>USB</b> de la placa a la entrada USB del PSXMemCard Gen2, con el cable de datos.
+基板の<b>USB</b>端子とPSXMemCard Gen2のUSB端子を、データ用ケーブルでつなぎます。
+
+Ligue o carregador na entrada <b>COM</b> da placa. Ela precisa dessa energia sempre: o console não a alimenta.
+Plug the charger into the board's <b>COM</b> port. It always needs this power: the console does not feed it.
+Conecta el cargador a la entrada <b>COM</b> de la placa. Siempre necesita esa corriente: la consola no la alimenta.
+基板の<b>COM</b>端子に充電器をつなぎます。本体からは電気が来ないので、この電源は常に必要です。
+
+<span class="n">4</span>No menu Psio Plus
+<span class="n">4</span>In the Psio Plus menu
+<span class="n">4</span>En el menú Psio Plus
+<span class="n">4</span>Psio Plusのメニューで
+
+Abra <b>Opções</b> e depois <b>Link</b>.
+Open <b>Options</b> and then <b>Link</b>.
+Abre <b>Opciones</b> y luego <b>Link</b>.
+<b>設定</b>を開き、<b>Link</b>に進みます。
+
+Em <b>Wi-Fi</b>, escolha a sua rede. A placa só enxerga redes de 2,4 GHz.
+Under <b>Wi-Fi</b>, choose your network. The board only sees 2.4 GHz networks.
+En <b>Wi-Fi</b>, elige tu red. La placa solo ve redes de 2,4 GHz.
+<b>Wi-Fi</b>でネットワークを選びます。基板は2.4GHzだけに対応します。
+
+Em <b>RetroAchievements</b>, entre na sua conta. Ainda não tem? Crie em <a href="https://retroachievements.org">retroachievements.org</a>.
+Under <b>RetroAchievements</b>, sign in to your account. Do not have one yet? Create it at <a href="https://retroachievements.org">retroachievements.org</a>.
+En <b>RetroAchievements</b>, entra en tu cuenta. ¿Aún no tienes? Créala en <a href="https://retroachievements.org">retroachievements.org</a>.
+<b>RetroAchievements</b>でログインします。アカウントがなければ<a href="https://retroachievements.org">retroachievements.org</a>で作れます。
+
+Ligue <b>Conquistas no jogo</b> e deixe o <b>Modo de início</b>, nas Opções, em <b>Direto</b>.
+Turn on <b>In-game achievements</b> and leave <b>Start mode</b>, in Options, on <b>Direct</b>.
+Activa <b>Logros en el juego</b> y deja el <b>Modo de inicio</b>, en Opciones, en <b>Directo</b>.
+<b>ゲーム中の実績</b>を「はい」にし、設定の<b>起動方法</b>を<b>ダイレクト</b>にします。
+
+Pronto! Na lista de jogos, os ícones de Wi-Fi e de troféu acendem. A luz da placa também mostra como está:
+Done! In the game list, the Wi-Fi and trophy icons light up. The board light also shows how things are:
+¡Listo! En la lista de juegos se encienden los iconos de Wi-Fi y de trofeo. La luz de la placa también muestra cómo está:
+完了です。ゲーム一覧にWi-Fiとトロフィーのアイコンがつきます。基板のランプでも状態がわかります。
+
+<span class="luz" style="background:#ff4b4b"></span>Vermelha
+<span class="luz" style="background:#ff4b4b"></span>Red
+<span class="luz" style="background:#ff4b4b"></span>Roja
+<span class="luz" style="background:#ff4b4b"></span>赤
+
+Não achou o PSXMemCard Gen2: console desligado ou cabo solto
+PSXMemCard Gen2 not found: console off or cable loose
+No encontró el PSXMemCard Gen2: consola apagada o cable suelto
+PSXMemCard Gen2が見つからない: 本体の電源が切れているか、ケーブルが外れている
+
+<span class="luz" style="background:#ffb02e"></span>Amarela
+<span class="luz" style="background:#ffb02e"></span>Yellow
+<span class="luz" style="background:#ffb02e"></span>Amarilla
+<span class="luz" style="background:#ffb02e"></span>黄
+
+Sem Wi-Fi
+No Wi-Fi
+Sin Wi-Fi
+Wi-Fiなし
+
+<span class="luz" style="background:#4b7bff"></span>Azul
+<span class="luz" style="background:#4b7bff"></span>Blue
+<span class="luz" style="background:#4b7bff"></span>Azul
+<span class="luz" style="background:#4b7bff"></span>青
+
+Wi-Fi certo, falta entrar na conta
+Wi-Fi is fine, account not signed in
+Wi-Fi bien, falta entrar en la cuenta
+Wi-Fiは接続済み、ログインがまだ
+
+<span class="luz" style="background:#3fd36b"></span>Verde
+<span class="luz" style="background:#3fd36b"></span>Green
+<span class="luz" style="background:#3fd36b"></span>Verde
+<span class="luz" style="background:#3fd36b"></span>緑
+
+Tudo pronto
+All ready
+Todo listo
+準備完了
+
+<span class="luz" style="background:#ffd75e"></span>Dourada, piscando
+<span class="luz" style="background:#ffd75e"></span>Gold, blinking
+<span class="luz" style="background:#ffd75e"></span>Dorada, parpadeando
+<span class="luz" style="background:#ffd75e"></span>金色の点滅
+
+Você ganhou uma conquista
+You earned an achievement
+Ganaste un logro
+実績を獲得した
+
+Para deixá-la apagada, use <b>Luz da placa</b>, em Link.
+To keep it off, use <b>Board light</b>, in Link.
+Para dejarla apagada, usa <b>Luz de la placa</b>, en Link.
+消しておくには、Linkの<b>基板のランプ</b>を使います。
+
+Projeto experimental, testado num PlayStation Fat com o PSXMemCard Gen2 e uma placa ESP32-S3 N16R8. Use por sua conta e risco.
+Experimental project, tested on a PlayStation Fat with the PSXMemCard Gen2 and an ESP32-S3 N16R8 board. Use it at your own risk.
+Proyecto experimental, probado en una PlayStation Fat con el PSXMemCard Gen2 y una placa ESP32-S3 N16R8. Úsalo bajo tu propia responsabilidad.
+実験的なプロジェクトです。PlayStation Fat、PSXMemCard Gen2、ESP32-S3 N16R8基板で動作を確認しました。ご自身の責任で使ってください。
+
+<b>Créditos.</b> As conquistas no PS1 e o programa do PSXMemCard Gen2 são do <a href="https://github.com/hudsonbrendon/ps1-link">PS1 Link</a>, de Hudson Brendon, feito sobre o <a href="https://github.com/sd2psXtd/firmware">sd2psXtd</a> (GPL 3). A ideia de um menu da comunidade veio do <a href="https://github.com/ludufre/sd2snes">sd2snes+</a>, de ludufre. Esta página grava a placa com o <a href="https://github.com/espressif/esptool-js">esptool-js</a>, da Espressif (Apache 2.0).
+<b>Credits.</b> The PS1 achievements and the PSXMemCard Gen2 program come from <a href="https://github.com/hudsonbrendon/ps1-link">PS1 Link</a>, by Hudson Brendon, built on <a href="https://github.com/sd2psXtd/firmware">sd2psXtd</a> (GPL 3). The idea of a community menu came from <a href="https://github.com/ludufre/sd2snes">sd2snes+</a>, by ludufre. This page writes to the board with <a href="https://github.com/espressif/esptool-js">esptool-js</a>, by Espressif (Apache 2.0).
+<b>Créditos.</b> Los logros en PS1 y el programa del PSXMemCard Gen2 son de <a href="https://github.com/hudsonbrendon/ps1-link">PS1 Link</a>, de Hudson Brendon, hecho sobre <a href="https://github.com/sd2psXtd/firmware">sd2psXtd</a> (GPL 3). La idea de un menú de la comunidad vino de <a href="https://github.com/ludufre/sd2snes">sd2snes+</a>, de ludufre. Esta página graba la placa con <a href="https://github.com/espressif/esptool-js">esptool-js</a>, de Espressif (Apache 2.0).
+<b>クレジット</b> PS1の実績機能とPSXMemCard Gen2のプログラムは、Hudson Brendonの<a href="https://github.com/hudsonbrendon/ps1-link">PS1 Link</a>によるもので、<a href="https://github.com/sd2psXtd/firmware">sd2psXtd</a>(GPL 3)を元にしています。コミュニティのメニューという発想は、ludufreの<a href="https://github.com/ludufre/sd2snes">sd2snes+</a>から得ました。基板への書き込みにはEspressifの<a href="https://github.com/espressif/esptool-js">esptool-js</a>(Apache 2.0)を使っています。
+
+A tela Link do menu, com Wi-Fi, conta, aviso e som
+The Link screen of the menu, with Wi-Fi, account, notice and sound
+La pantalla Link del menú, con Wi-Fi, cuenta, aviso y sonido
+メニューのLink画面。Wi-Fi、アカウント、通知、音
+
+Andamento da gravação
+Writing progress
+Progreso de la grabación
+書き込みの進み具合
+
+O PSXMemCard Gen2 fica no PlayStation e se liga por cabo à entrada USB da placa. O carregador vai na entrada COM da placa.
+The PSXMemCard Gen2 stays in the PlayStation and connects by cable to the board's USB port. The charger goes in the board's COM port.
+El PSXMemCard Gen2 va en la PlayStation y se une por cable a la entrada USB de la placa. El cargador va en la entrada COM de la placa.
+PSXMemCard Gen2はPlayStationに差し、ケーブルで基板のUSB端子につなぐ。充電器は基板のCOM端子へ。
+
+Cartão: menu, jogos e capas do Psio Plus
+Card: menu, games and covers for Psio Plus
+Tarjeta: menú, juegos y carátulas de Psio Plus
+カード: Psio Plusのメニュー、ゲーム、画像
+
+Cartão do PSIO
+PSIO card
+Tarjeta del PSIO
+PSIOのカード
+
+Instale o menu e arrume as capas dos seus jogos. Tudo acontece no seu computador. Para baixar uma capa, só o código do jogo vai para a internet.
+Install the menu and sort out the covers of your games. Everything happens on your computer. To download a cover, only the game code goes to the internet.
+Instala el menú y arregla las carátulas de tus juegos. Todo ocurre en tu ordenador. Para descargar una carátula, solo el código del juego va a internet.
+メニューを入れ、ゲームの画像を整えます。処理はすべてパソコンの中で行います。画像をダウンロードするときに送るのは、ゲームのコードだけです。
+
+Este não consegue abrir o cartão. Use o <b>Chrome</b> ou o <b>Edge</b>, num computador.
+This one cannot open the card. Use <b>Chrome</b> or <b>Edge</b>, on a computer.
+Este no puede abrir la tarjeta. Usa <b>Chrome</b> o <b>Edge</b>, en un ordenador.
+このブラウザーではカードを開けません。パソコンの<b>Chrome</b>か<b>Edge</b>を使ってください。
+
+Ponha o cartão SD do PSIO no computador, clique no botão e escolha <b>o cartão inteiro</b>, não uma pasta de dentro dele.
+Put the PSIO SD card in the computer, click the button and choose <b>the whole card</b>, not a folder inside it.
+Pon la tarjeta SD del PSIO en el ordenador, haz clic en el botón y elige <b>la tarjeta entera</b>, no una carpeta de dentro.
+PSIOのSDカードをパソコンに入れ、ボタンを押して<b>カード全体</b>を選びます。中のフォルダは選ばないでください。
+
+Abrir o cartão
+Open the card
+Abrir la tarjeta
+カードを開く
+
+No Linux, o Chrome recusa o cartão: "contains system files"
+On Linux, Chrome refuses the card: "contains system files"
+En Linux, Chrome rechaza la tarjeta: "contains system files"
+LinuxのChromeでカードが開けない: "contains system files"
+
+É por causa da pasta em que ele foi montado. Rode o comando abaixo no terminal, trocando <b>NOME</b> pelo nome do cartão, e escolha a pasta <b>PSIO</b> da sua pasta pessoal:
+It is because of the folder where it was mounted. Run the command below in the terminal, replacing <b>NOME</b> with the card name, and choose the <b>PSIO</b> folder in your home folder:
+Es por la carpeta en la que se montó. Ejecuta el comando de abajo en la terminal, cambiando <b>NOME</b> por el nombre de la tarjeta, y elige la carpeta <b>PSIO</b> de tu carpeta personal:
+マウントされたフォルダが原因です。<b>NOME</b>をカードの名前に替えて下のコマンドをターミナルで実行し、ホームフォルダの<b>PSIO</b>を選んでください。
+
+No fim, antes de ejetar o cartão, desfaça com <code>sudo umount ~/PSIO</code>.
+When you finish, before ejecting the card, undo it with <code>sudo umount ~/PSIO</code>.
+Al final, antes de expulsar la tarjeta, deshazlo con <code>sudo umount ~/PSIO</code>.
+終わったら、カードを取り出す前に<code>sudo umount ~/PSIO</code>で元に戻します。
+
+Menu
+Menu
+Menú
+メニュー
+
+Instalar o Psio Plus
+Install Psio Plus
+Instalar Psio Plus
+Psio Plusを入れる
+
+Voltar ao menu antigo
+Go back to the old menu
+Volver al menú antiguo
+前のメニューに戻す
+
+Todos
+All
+Todos
+すべて
+
+Sem capa
+No cover
+Sin carátula
+画像なし
+
+Com aviso
+With a warning
+Con aviso
+注意あり
+
+Baixar as capas que faltam
+Download missing covers
+Descargar las carátulas que faltan
+足りない画像をダウンロード
+
+Salvar no cartão
+Save to the card
+Guardar en la tarjeta
+カードに保存
+
+Para usar uma imagem sua, clique em <b>Escolher</b> ou arraste a imagem para cima do jogo. Nada muda no cartão até você clicar em <b>Salvar no cartão</b>.
+To use your own image, click <b>Choose</b> or drag the image onto the game. Nothing changes on the card until you click <b>Save to the card</b>.
+Para usar una imagen tuya, haz clic en <b>Elegir</b> o arrastra la imagen sobre el juego. Nada cambia en la tarjeta hasta que hagas clic en <b>Guardar en la tarjeta</b>.
+自分の画像を使うには、<b>選ぶ</b>を押すか、画像をゲームの上にドラッグします。<b>カードに保存</b>を押すまで、カードは変わりません。
+
+As capas vêm do <a href="https://github.com/xlenore/psx-covers">psx-covers</a>, uma coleção da comunidade, pelo código de cada jogo.
+The covers come from <a href="https://github.com/xlenore/psx-covers">psx-covers</a>, a community collection, using the code of each game.
+Las carátulas vienen de <a href="https://github.com/xlenore/psx-covers">psx-covers</a>, una colección de la comunidad, por el código de cada juego.
+画像は、コミュニティのコレクション<a href="https://github.com/xlenore/psx-covers">psx-covers</a>から、ゲームのコードを使って取得します。
+
+Buscar jogo
+Search games
+Buscar juego
+ゲームを検索
+
+Mostrar
+Show
+Mostrar
+表示
+
+Andamento
+Progress
+Progreso
+進み具合
+
+Este navegador não fala com a placa. Use o Chrome ou o Edge, num computador.
+This browser cannot talk to the board. Use Chrome or Edge, on a computer.
+Este navegador no habla con la placa. Usa Chrome o Edge, en un ordenador.
+このブラウザーは基板と通信できません。パソコンのChromeかEdgeを使ってください。
+
+Nenhuma porta escolhida. Nada foi gravado.
+No port chosen. Nothing was written.
+Ningún puerto elegido. No se grabó nada.
+ポートが選ばれませんでした。何も書き込んでいません。
+
+Baixando o programa...
+Downloading the program...
+Descargando el programa...
+プログラムをダウンロードしています...
+
+Conversando com a placa...
+Talking to the board...
+Hablando con la placa...
+基板と通信しています...
+
+é um {0}
+it is a {0}
+es un {0}
+{0}です
+
+a memória dela é de {0}
+its memory is {0}
+su memoria es de {0}
+メモリが{0}です
+
+Apagando e gravando... leva cerca de um minuto. Não tire o cabo.
+Erasing and writing... it takes about a minute. Do not unplug the cable.
+Borrando y grabando... tarda cerca de un minuto. No quites el cable.
+消去して書き込んでいます... 1分ほどかかります。ケーブルを抜かないでください。
+
+Atualizando... não tire o cabo.
+Updating... do not unplug the cable.
+Actualizando... no quites el cable.
+更新しています... ケーブルを抜かないでください。
+
+Gravado. Conferindo...
+Written. Checking...
+Grabado. Comprobando...
+書き込みました。確認しています...
+
+Tudo certo: a placa está com o Psio Plus Link {0}.
+All good: the board has Psio Plus Link {0}.
+Todo bien: la placa tiene Psio Plus Link {0}.
+問題ありません。基板はPsio Plus Link {0}です。
+
+Siga para o passo 2.
+Go on to step 2.
+Sigue con el paso 2.
+手順2へ進んでください。
+
+O Wi-Fi e a conta continuam nela.
+Your Wi-Fi and account are still on it.
+El Wi-Fi y la cuenta siguen en ella.
+Wi-Fiとアカウントは残っています。
+
+Esta placa foi usada por outro programa e não dá para só atualizar.
+This board was used by another program and cannot just be updated.
+Esta placa la usó otro programa y no se puede solo actualizar.
+この基板は別のプログラムで使われていたため、更新だけではすみません。
+
+Esta placa não serve ({0}). É preciso uma ESP32-S3 N16R8. Nada foi gravado.
+This board will not work ({0}). You need an ESP32-S3 N16R8. Nothing was written.
+Esta placa no sirve ({0}). Hace falta una ESP32-S3 N16R8. No se grabó nada.
+この基板は使えません({0})。ESP32-S3 N16R8が必要です。何も書き込んでいません。
+
+Não consegui baixar o programa. Nada foi gravado. Veja a internet e tente de novo.
+Could not download the program. Nothing was written. Check your internet and try again.
+No pude descargar el programa. No se grabó nada. Revisa internet e inténtalo otra vez.
+プログラムをダウンロードできませんでした。何も書き込んでいません。インターネットを確認して、もう一度試してください。
+
+A placa não respondeu. Nada foi gravado. Feche outros programas que usem a porta, tire e ponha o cabo e tente de novo. Se continuar, segure o botão BOOT da placa enquanto liga o cabo.
+The board did not answer. Nothing was written. Close other programs that use the port, unplug and plug the cable, and try again. If it continues, hold the board's BOOT button while you plug in the cable.
+La placa no respondió. No se grabó nada. Cierra otros programas que usen el puerto, quita y pon el cable e inténtalo otra vez. Si sigue igual, mantén el botón BOOT de la placa mientras conectas el cable.
+基板の応答がありません。何も書き込んでいません。ポートを使う他のプログラムを閉じ、ケーブルを差し直して、もう一度試してください。続くときは、基板のBOOTボタンを押したままケーブルをつないでください。
+
+A gravação parou no meio. Isso não estraga a placa: tire e ponha o cabo e clique de novo.
+Writing stopped halfway. This does not ruin the board: unplug and plug the cable and click again.
+La grabación se paró a medias. Eso no estropea la placa: quita y pon el cable y haz clic otra vez.
+書き込みが途中で止まりました。基板は壊れていません。ケーブルを差し直して、もう一度押してください。
+
+Foi gravado, mas a placa não disse a versão. Tire e ponha o cabo e clique em Ver a versão da placa.
+It was written, but the board did not report its version. Unplug and plug the cable and click See the board version.
+Se grabó, pero la placa no dijo su versión. Quita y pon el cable y haz clic en Ver la versión de la placa.
+書き込みましたが、基板からバージョンの返事がありません。ケーブルを差し直して「基板のバージョンを見る」を押してください。
+
+Perguntando a versão à placa...
+Asking the board for its version...
+Preguntando la versión a la placa...
+基板のバージョンを調べています...
+
+Não consegui abrir a porta. Feche outros programas que a usem, tire e ponha o cabo e tente de novo.
+Could not open the port. Close other programs that use it, unplug and plug the cable, and try again.
+No pude abrir el puerto. Cierra otros programas que lo usen, quita y pon el cable e inténtalo otra vez.
+ポートを開けませんでした。ポートを使う他のプログラムを閉じ、ケーブルを差し直して、もう一度試してください。
+
+Não achei o Psio Plus Link nesta placa. Se ela é nova, é assim mesmo.
+Psio Plus Link was not found on this board. If it is new, that is normal.
+No encontré Psio Plus Link en esta placa. Si es nueva, es normal.
+この基板にPsio Plus Linkは見つかりません。新品なら正常です。
+
+Não achei o Psio Plus Link nesta placa. Clique em Instalar ou atualizar.
+Psio Plus Link was not found on this board. Click Install or update.
+No encontré Psio Plus Link en esta placa. Haz clic en Instalar o actualizar.
+この基板にPsio Plus Linkは見つかりません。「インストールまたは更新」を押してください。
+
+A placa está com o Psio Plus Link {0}, a versão desta página. Não precisa atualizar.
+The board has Psio Plus Link {0}, the version on this page. No need to update.
+La placa tiene Psio Plus Link {0}, la versión de esta página. No hace falta actualizar.
+基板はPsio Plus Link {0}で、このページと同じ版です。更新は不要です。
+
+A placa está com o {0}. Esta página tem o Psio Plus Link {1}: clique em Instalar ou atualizar.
+The board has {0}. This page has Psio Plus Link {1}: click Install or update.
+La placa tiene {0}. Esta página tiene Psio Plus Link {1}: haz clic en Instalar o actualizar.
+基板は{0}です。このページの版はPsio Plus Link {1}です。「インストールまたは更新」を押してください。
+
+O Wi-Fi e a conta desta placa também serão apagados.
+The Wi-Fi and account on this board will also be erased.
+El Wi-Fi y la cuenta de esta placa también se borrarán.
+この基板のWi-Fiとアカウントも消去されます。
+
+Cancelado. Nada foi gravado.
+Canceled. Nothing was written.
+Cancelado. No se grabó nada.
+キャンセルしました。何も書き込んでいません。
+
+Não consegui conferir o modo do PSXMemCard Gen2. Não o ponha no PlayStation antes de ver, no menu dele, se o modo está em PS1: em modo PS2 ele pode danificar o console.
+Could not check the mode of the PSXMemCard Gen2. Do not put it in the PlayStation before you see, in its own menu, that it is in PS1 mode: in PS2 mode it can damage the console.
+No pude comprobar el modo del PSXMemCard Gen2. No lo pongas en la PlayStation antes de ver, en su menú, que está en modo PS1: en modo PS2 puede dañar la consola.
+PSXMemCard Gen2のモードを確認できませんでした。カードのメニューでPS1モードであることを見るまで、PlayStationに差さないでください。PS2モードでは本体を壊すおそれがあります。
+
+Está em modo PS2. Mudando para PS1...
+It is in PS2 mode. Changing to PS1...
+Está en modo PS2. Cambiando a PS1...
+PS2モードです。PS1に切り替えています...
+
+Este navegador não fala com o PSXMemCard Gen2. Use o Chrome ou o Edge, num computador.
+This browser cannot talk to the PSXMemCard Gen2. Use Chrome or Edge, on a computer.
+Este navegador no habla con el PSXMemCard Gen2. Usa Chrome o Edge, en un ordenador.
+このブラウザーはPSXMemCard Gen2と通信できません。パソコンのChromeかEdgeを使ってください。
+
+Nenhuma porta escolhida. Se não havia nenhum "Pico" na lista, a atualização não entrou: repita a partir do passo do BT1.
+No port chosen. If there was no "Pico" in the list, the update did not go in: repeat from the BT1 step.
+Ningún puerto elegido. Si no había ningún "Pico" en la lista, la actualización no entró: repite desde el paso del BT1.
+ポートが選ばれませんでした。一覧に「Pico」がなければ、更新は入っていません。BT1の手順からやり直してください。
+
+Conferindo o modo...
+Checking the mode...
+Comprobando el modo...
+モードを確認しています...
+
+Use o link "Baixe o arquivo", abaixo, e copie-o você para dentro do disco.
+Use the "Download the file" link, below, and copy it into the disk yourself.
+Usa el enlace "Descarga el archivo", abajo, y cópialo tú dentro del disco.
+下の「ファイルをダウンロード」を使い、自分でディスクの中にコピーしてください。
+
+Este navegador não grava direto no disco.
+This browser cannot write straight to the disk.
+Este navegador no graba directamente en el disco.
+このブラウザーはディスクに直接書き込めません。
+
+Nenhum disco escolhido.
+No disk chosen.
+Ningún disco elegido.
+ディスクが選ばれませんでした。
+
+Se o Chrome recusou o disco ("contains system files"), veja a explicação para Linux, abaixo.
+If Chrome refused the disk ("contains system files"), see the explanation for Linux, below.
+Si Chrome rechazó el disco ("contains system files"), mira la explicación para Linux, abajo.
+Chromeがディスクを拒否したとき("contains system files")は、下のLinux向けの説明を見てください。
+
+Esse não é o disco RPI-RP2. Nada foi gravado. Clique de novo e escolha o disco certo.
+That is not the RPI-RP2 disk. Nothing was written. Click again and choose the right disk.
+Ese no es el disco RPI-RP2. No se grabó nada. Haz clic otra vez y elige el disco correcto.
+RPI-RP2ディスクではありません。何も書き込んでいません。もう一度押して、正しいディスクを選んでください。
+
+Não consegui baixar o programa. Nada foi gravado. Tente de novo.
+Could not download the program. Nothing was written. Try again.
+No pude descargar el programa. No se grabó nada. Inténtalo otra vez.
+プログラムをダウンロードできませんでした。何も書き込んでいません。もう一度試してください。
+
+Gravando... não tire o cabo.
+Writing... do not unplug the cable.
+Grabando... no quites el cable.
+書き込んでいます... ケーブルを抜かないでください。
+
+O PSXMemCard Gen2 reiniciou. Agora clique em Conferir para ver se entrou tudo certo.
+The PSXMemCard Gen2 restarted. Now click Check to see if everything went in.
+El PSXMemCard Gen2 se reinició. Ahora haz clic en Comprobar para ver si entró todo bien.
+PSXMemCard Gen2が再起動しました。「確認」を押して、正しく入ったか調べてください。
+
+O disco ainda aparece aqui. Se a tela do PSXMemCard Gen2 acendeu, ele reiniciou: clique em Conferir. Se não, a gravação não terminou.
+The disk still shows up here. If the PSXMemCard Gen2 screen came on, it restarted: click Check. If not, the writing did not finish.
+El disco aún aparece aquí. Si se encendió la pantalla del PSXMemCard Gen2, se reinició: haz clic en Comprobar. Si no, la grabación no terminó.
+ディスクがまだ見えています。PSXMemCard Gen2の画面がついたなら再起動しています。「確認」を押してください。つかないなら、書き込みは終わっていません。
+
+Ele está em modo PS2 e não mudou. Mude para PS1 no menu dele. Não o ponha no PlayStation assim.
+It is in PS2 mode and did not change. Switch it to PS1 in its own menu. Do not put it in the PlayStation like this.
+Está en modo PS2 y no cambió. Cámbialo a PS1 en su menú. No lo pongas en la PlayStation así.
+PS2モードのまま切り替わりませんでした。カードのメニューでPS1にしてください。このままPlayStationに差さないでください。
+
+Está em modo PS1, mas a atualização não entrou (versão {0}). Repita a partir do passo do BT1.
+It is in PS1 mode, but the update did not go in (version {0}). Repeat from the BT1 step.
+Está en modo PS1, pero la actualización no entró (versión {0}). Repite desde el paso del BT1.
+PS1モードですが、更新が入っていません(バージョン{0})。BT1の手順からやり直してください。
+
+Está em modo PS1, com a versão {0}. Esta página tem a {1}: para trocar, repita a partir do passo do BT1.
+It is in PS1 mode, with version {0}. This page has {1}: to change it, repeat from the BT1 step.
+Está en modo PS1, con la versión {0}. Esta página tiene la {1}: para cambiarla, repite desde el paso del BT1.
+PS1モードで、バージョンは{0}です。このページの版は{1}です。替えるにはBT1の手順からやり直してください。
+
+Tudo certo: modo PS1 e programa atualizado (versão {0}). Pode pôr no console.
+All good: PS1 mode and program up to date (version {0}). You can put it in the console.
+Todo bien: modo PS1 y programa actualizado (versión {0}). Puedes ponerlo en la consola.
+問題ありません。PS1モードで、プログラムも最新です(バージョン{0})。本体に差してかまいません。
+
+América
+America
+América
+アメリカ
+
+Europa
+Europe
+Europa
+ヨーロッパ
+
+Japão
+Japan
+Japón
+日本
+
+A capa não serve para o PSIO. Troque por outra.
+This cover does not work on the PSIO. Use another one.
+La carátula no sirve para el PSIO. Cámbiala por otra.
+この画像はPSIOで使えません。別のものに替えてください。
+
+Nome da pasta longo demais: a capa demora mais a abrir.
+Folder name too long: the cover takes longer to open.
+Nombre de carpeta demasiado largo: la carátula tarda más en abrir.
+フォルダ名が長すぎるため、画像の表示が遅くなります。
+
+Jogo em várias faixas (Track). O PSIO pede um BIN só, com arquivo CU2.
+Game split in several tracks (Track). The PSIO needs a single BIN, with a CU2 file.
+Juego en varias pistas (Track). El PSIO pide un solo BIN, con archivo CU2.
+ゲームが複数のトラック(Track)に分かれています。PSIOには1つのBINとCU2ファイルが必要です。
+
+Capa
+Cover
+Carátula
+画像
+
+Sem código
+No code
+Sin código
+コードなし
+
+capa nova, falta salvar
+new cover, not saved yet
+carátula nueva, falta guardar
+新しい画像、未保存
+
+sem capa
+no cover
+sin carátula
+画像なし
+
+Baixar
+Download
+Descargar
+取得
+
+Baixando a capa de {0}...
+Downloading the cover of {0}...
+Descargando la carátula de {0}...
+{0}の画像をダウンロードしています...
+
+Capa baixada. Falta salvar no cartão.
+Cover downloaded. Not saved to the card yet.
+Carátula descargada. Falta guardar en la tarjeta.
+画像をダウンロードしました。カードへの保存がまだです。
+
+Não há capa para {0} na coleção. Escolha uma imagem sua.
+There is no cover for {0} in the collection. Choose your own image.
+No hay carátula para {0} en la colección. Elige una imagen tuya.
+コレクションに{0}の画像がありません。自分の画像を選んでください。
+
+Não consegui baixar. Veja a internet e tente de novo.
+Could not download it. Check your internet and try again.
+No pude descargarla. Revisa internet e inténtalo otra vez.
+ダウンロードできませんでした。インターネットを確認して、もう一度試してください。
+
+Escolher
+Choose
+Elegir
+選ぶ
+
+Lista de discos pronta, falta salvar.
+Disc list ready, not saved yet.
+Lista de discos lista, falta guardar.
+ディスク一覧ができました。保存がまだです。
+
+{0} discos, sem a lista que permite trocar.
+{0} discs, without the list that lets you swap them.
+{0} discos, sin la lista que permite cambiarlos.
+ディスク{0}枚。入れ替えに必要な一覧がありません。
+
+Criar lista de discos
+Create disc list
+Crear lista de discos
+ディスク一覧を作る
+
+Jogos: {0}.
+Games: {0}.
+Juegos: {0}.
+ゲーム: {0}本。
+
+Sem capa: {0}.
+No cover: {0}.
+Sin carátula: {0}.
+画像なし: {0}本。
+
+Todos com capa.
+All have covers.
+Todos con carátula.
+すべて画像があります。
+
+Não consegui abrir essa imagem. Use PNG, JPG ou WebP.
+Could not open that image. Use PNG, JPG or WebP.
+No pude abrir esa imagen. Usa PNG, JPG o WebP.
+画像を開けませんでした。PNG、JPG、WebPを使ってください。
+
+Capa de {0} trocada. Falta salvar no cartão.
+Cover of {0} changed. Not saved to the card yet.
+Carátula de {0} cambiada. Falta guardar en la tarjeta.
+{0}の画像を替えました。カードへの保存がまだです。
+
+O navegador não deixou gravar no cartão. Clique de novo e permita.
+The browser did not allow writing to the card. Click again and allow it.
+El navegador no dejó grabar en la tarjeta. Haz clic otra vez y permítelo.
+ブラウザーがカードへの書き込みを許可しませんでした。もう一度押して許可してください。
+
+Falta espaço no cartão.
+The card is out of space.
+Falta espacio en la tarjeta.
+カードの空きが足りません。
+
+Algo deu errado. Veja se o cartão continua ligado e se não está protegido contra gravação, e abra-o de novo.
+Something went wrong. Check that the card is still connected and not write-protected, and open it again.
+Algo salió mal. Comprueba que la tarjeta siga conectada y no esté protegida contra escritura, y ábrela otra vez.
+問題が起きました。カードがつながっていて、書き込み禁止になっていないことを確かめ、もう一度開いてください。
+
+O cartão está com outro menu. O Psio Plus {0} entra no lugar dele, e o antigo fica guardado no cartão.
+The card has another menu. Psio Plus {0} takes its place, and the old one is kept on the card.
+La tarjeta tiene otro menú. Psio Plus {0} ocupa su lugar, y el antiguo queda guardado en la tarjeta.
+カードには別のメニューが入っています。Psio Plus {0}に替え、前のメニューはカードに残しておきます。
+
+O cartão já está com o Psio Plus {0}, a versão desta página.
+The card already has Psio Plus {0}, the version on this page.
+La tarjeta ya tiene Psio Plus {0}, la versión de esta página.
+カードにはすでにPsio Plus {0}が入っています。このページと同じ版です。
+
+O cartão está com o Psio Plus {0}. Esta página tem o {1}.
+The card has Psio Plus {0}. This page has {1}.
+La tarjeta tiene Psio Plus {0}. Esta página tiene la {1}.
+カードはPsio Plus {0}です。このページの版は{1}です。
+
+Instalar o Psio Plus {0}
+Install Psio Plus {0}
+Instalar Psio Plus {0}
+Psio Plus {0}を入れる
+
+Instalar de novo
+Install again
+Instalar de nuevo
+入れ直す
+
+Trocar pelo {0}
+Change to {0}
+Cambiar por {0}
+{0}に替える
+
+O MENU.SYS deste cartão não parece um menu do PSIO. Nada foi mudado.
+The MENU.SYS on this card does not look like a PSIO menu. Nothing was changed.
+El MENU.SYS de esta tarjeta no parece un menú del PSIO. No se cambió nada.
+このカードのMENU.SYSは、PSIOのメニューではないようです。何も変えていません。
+
+Baixando o menu...
+Downloading the menu...
+Descargando el menú...
+メニューをダウンロードしています...
+
+Não consegui baixar o menu. Nada foi mudado.
+Could not download the menu. Nothing was changed.
+No pude descargar el menú. No se cambió nada.
+メニューをダウンロードできませんでした。何も変えていません。
+
+O menu baixado não é o esperado. Nada foi mudado.
+The downloaded menu is not the expected one. Nothing was changed.
+El menú descargado no es el esperado. No se cambió nada.
+ダウンロードしたメニューが正しくありません。何も変えていません。
+
+Guardando o menu antigo. Pode demorar um pouco...
+Keeping a copy of the old menu. It may take a while...
+Guardando el menú antiguo. Puede tardar un poco...
+前のメニューを保存しています。少し時間がかかります...
+
+Gravando o menu...
+Writing the menu...
+Grabando el menú...
+メニューを書き込んでいます...
+
+O menu gravado não confere. Instale de novo antes de usar o cartão.
+The written menu does not match. Install it again before using the card.
+El menú grabado no coincide. Instálalo otra vez antes de usar la tarjeta.
+書き込んだメニューが一致しません。カードを使う前に、もう一度入れてください。
+
+Pronto: Psio Plus {0} no cartão. Ejete antes de tirar.
+Done: Psio Plus {0} is on the card. Eject it before removing it.
+Listo: Psio Plus {0} en la tarjeta. Expúlsala antes de sacarla.
+完了しました。Psio Plus {0}がカードに入りました。取り出しの操作をしてから抜いてください。
+
+O menu guardado não está inteiro. Nada foi mudado.
+The saved menu is not complete. Nothing was changed.
+El menú guardado no está completo. No se cambió nada.
+保存してあるメニューが不完全です。何も変えていません。
+
+Devolvendo o menu antigo. Pode demorar um pouco...
+Putting the old menu back. It may take a while...
+Devolviendo el menú antiguo. Puede tardar un poco...
+前のメニューに戻しています。少し時間がかかります...
+
+Pronto: o menu antigo voltou. Ejete antes de tirar.
+Done: the old menu is back. Eject the card before removing it.
+Listo: volvió el menú antiguo. Expulsa la tarjeta antes de sacarla.
+完了しました。前のメニューに戻りました。取り出しの操作をしてから抜いてください。
+
+Nenhum cartão aberto.
+No card open.
+Ninguna tarjeta abierta.
+カードが開かれていません。
+
+Se o Chrome recusou a pasta ("contains system files"), veja a explicação abaixo.
+If Chrome refused the folder ("contains system files"), see the explanation below.
+Si Chrome rechazó la carpeta ("contains system files"), mira la explicación de abajo.
+Chromeがフォルダを拒否したとき("contains system files")は、下の説明を見てください。
+
+Não achei o MENU.SYS aí. Escolha o cartão inteiro, não uma pasta de dentro dele. Num cartão novo, copie antes o MENU.SYS do seu PSIO.
+MENU.SYS was not found there. Choose the whole card, not a folder inside it. On a new card, first copy the MENU.SYS from your PSIO.
+No encontré MENU.SYS ahí. Elige la tarjeta entera, no una carpeta de dentro. En una tarjeta nueva, copia antes el MENU.SYS de tu PSIO.
+MENU.SYSが見つかりません。中のフォルダではなく、カード全体を選んでください。新しいカードなら、先にお使いのPSIOのMENU.SYSをコピーしてください。
+
+Lendo os jogos...
+Reading the games...
+Leyendo los juegos...
+ゲームを読んでいます...
+
+Cartão aberto.
+Card open.
+Tarjeta abierta.
+カードを開きました。
+
+Baixando capas: {0}...
+Downloading covers: {0}...
+Descargando carátulas: {0}...
+画像をダウンロードしています: {0}件...
+
+Capas baixadas: {0}.
+Covers downloaded: {0}.
+Carátulas descargadas: {0}.
+ダウンロードした画像: {0}件。
+
+Sem capa na coleção: {0}. Para essas, escolha uma imagem sua.
+Not in the collection: {0}. For those, choose your own image.
+Sin carátula en la colección: {0}. Para esos, elige una imagen tuya.
+コレクションにない画像: {0}件。自分の画像を選んでください。
+
+Não baixaram: {0}. Tente de novo.
+Failed to download: {0}. Try again.
+No se descargaron: {0}. Inténtalo otra vez.
+失敗: {0}件。もう一度試してください。
+
+Falta salvar no cartão.
+Not saved to the card yet.
+Falta guardar en la tarjeta.
+カードへの保存がまだです。
+
+Salvando... não tire o cartão.
+Saving... do not remove the card.
+Guardando... no saques la tarjeta.
+保存しています... カードを抜かないでください。
+
+Pronto. Capas no cartão: {0}. Ejete antes de tirar.
+Done. Covers on the card: {0}. Eject it before removing it.
+Listo. Carátulas en la tarjeta: {0}. Expúlsala antes de sacarla.
+完了しました。カードの画像: {0}件。取り出しの操作をしてから抜いてください。
+

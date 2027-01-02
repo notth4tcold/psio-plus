@@ -6,6 +6,8 @@
 #include <hwregs_c.h>
 #include "controle.h"
 
+#define N_(t) t // o menu traduz; ver main.c
+
 static uint8_t  _r[34], _bios[2][34];
 static uint16_t _estado = 0xffff;
 static uint8_t  _id;
@@ -187,13 +189,13 @@ int controle_tem_motor(void) {
 
 const char *controle_nome(void) {
 	switch (_id) {
-		case 0x00: return "Nenhum";
+		case 0x00: return N_("Nenhum");
 		case 0x41: return _motor ? "Digital (Dual Shock)" : "Digital SCPH-1080";
-		case 0x73: return _motor ? "Analógico (Dual Shock)" : "Analógico";
+		case 0x73: return _motor ? N_("Analógico (Dual Shock)") : N_("Analógico");
 		case 0x53: return "FLIGHT STICK SCPH-1110";
 		case 0x23: return "NEGCON NPC-101";
 		case 0x12: return "MOUSE SCPH-1090";
-		case 0x31: case 0x63: return "Pistola";
+		case 0x31: case 0x63: return N_("Pistola");
 	}
-	return "Desconhecido";
+	return N_("Desconhecido");
 }

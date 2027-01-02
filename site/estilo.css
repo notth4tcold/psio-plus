@@ -27,8 +27,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0006; padding
 svg { display: block; width: 100%; height: auto; margin: 6px 0 16px } svg text { font: 15px system-ui, sans-serif; fill: var(--texto) } svg .p { fill: var(--fraco); font-size: 13px }
 .alerta { border-color: var(--aviso) }
 [hidden] { display: none !important }
+.espera body { visibility: hidden }
+:lang(ja) body { line-height: 1.7 }
 nav { border-bottom: 1px solid var(--linha); background: #0a121b } nav div { max-width: 1060px; margin: 0 auto; padding: 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px }
-nav b { padding: 15px 0; margin-right: auto } nav a { padding: 15px 2px; color: var(--fraco); text-decoration: none; border-bottom: 3px solid transparent } nav a:hover { color: var(--texto) } nav a[aria-current] { color: var(--texto); border-color: var(--cor) }
+nav .marca { padding: 9px 0; margin-right: auto; border: 0 } .marca img { display: block } #idioma { padding: 6px 8px; font-size: 15px } nav a { padding: 15px 2px; color: var(--fraco); text-decoration: none; border-bottom: 3px solid transparent } nav a:hover { color: var(--texto) } nav a[aria-current] { color: var(--texto); border-color: var(--cor) }
 .botao { display: inline-block; font-weight: 700; color: #08101a; background: var(--cor); border-radius: 8px; padding: 11px 18px; text-decoration: none } .botao.segundo { color: var(--cor); background: none }
 .barra { position: sticky; top: 0; z-index: 2; background: var(--caixa); border: 1px solid var(--linha); border-radius: 12px; padding: 14px 18px; margin-top: 18px } .barra .linha { margin: 0 } .barra .diz { margin: 10px 0 0 } .barra progress { margin: 10px 0 0 }
 input[type=search], select { font: inherit; color: var(--texto); background: var(--fundo); border: 1px solid #34445a; border-radius: 8px; padding: 9px 12px } input[type=search] { flex: 1; min-width: 150px }

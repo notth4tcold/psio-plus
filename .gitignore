@@ -7,6 +7,7 @@
 /sdk/
 /.baixando.*/
 /src/fonte.h
+/src/idiomas.h
 /simulador/mednafen
 /simulador/obra/
 /simulador/mednafen-fw
@@ -16,3 +17,4 @@
 /simulador/estado.bin
 __pycache__/
 /esp32/obra/
+/.env

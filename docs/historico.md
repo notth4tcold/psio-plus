@@ -227,3 +227,27 @@ cabeçalho (modo 0xA0), interrupções reconhecidas com 7, sem o 0x40 do kit e `
 - Psio Plus Link: instalador em português, com esptool-js. Atualiza sem apagar o Wi-Fi e a conta, e recusa placa de outro modelo.
 - Cartão e capas: instala o menu, guarda o antigo em `CAPAS/MENU-ANTIGO.SYS`, baixa capas do psx-covers pelo código do jogo, aceita imagens próprias e cria o MULTIDISC.LST.
 - Testado no Chrome com aparelhos e cartão simulados. Com placa e cartão de verdade: não testado.
+- No cartão de verdade (2027-01-02): abriu, baixou as capas que faltavam e criou a pasta CAPAS, conferida byte a byte. A placa: não testada.
+
+## 1.0.32: idiomas e logo
+
+- Menu e site em português, inglês, espanhol e japonês. Os textos ficam em `ferramentas/idiomas.txt` e `site/idiomas.txt`, com o
+  português como chave. `gerar.py` para se faltar uma tradução.
+- O idioma vai na posição 0x16 das opções (firmware 2.8) ou 0x19 (2.7): a que o menu original de cada uma não usa, com 0xA0 somado
+  para não confundir com um valor antigo. Sem idioma salvo, o menu pergunta ao ligar.
+- Letras japonesas: 311, da Noto Sans CJK JP, numa textura à parte. Nomes de pasta em japonês continuam sem suporte.
+- Logo "Noite", a lua com o mais: tela de carregamento, site e README.
+- O aviso de conquista durante o jogo ainda sai só em português: quem o escreve é o ESP32.
+- No emulador, com firmware 2.7 e 2.8 simulados. No console (2027-01-02): aprovada.
+
+## Site no ar (2027-01-02)
+
+- `make` monta o site e sobe um container (Caddy) que volta com o computador. De fora: Cloudflare, Origin Rule e roteador na porta 8017.
+- O Cloudflare exige https até a origem (525 sem ele); basta o certificado feito pelo próprio Caddy, no modo "Full". Em "Full (strict)" daria 526.
+- Segurança: o site é só arquivos, sem banco nem formulário. CSP que só aceita programa do próprio site, container sem privilégios e só de leitura.
+- Psio Plus Link 1.0.1: desligados o servidor web e a atualização pela rede, que vinham do PS1 Link sem senha. Compila; em placa de verdade: não testado.
+
+## 1.0.33: senha escondida
+
+- As senhas do Wi-Fi e da conta aparecem com asteriscos. Select mostra e esconde, e o olho no campo diz como está.
+- No emulador, conectando com a senha escondida. No console: não testado.

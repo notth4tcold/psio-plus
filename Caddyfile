@@ -1,0 +1,57 @@
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	skip_install_trust
+	http_port 8080
+	https_port 8443
+	default_sni {$SITE_HOST:localhost}
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 10s
+			idle 2m
+		}
+	}
+	servers :8443 {
+		timeouts {
+			read_header 10s
+			read_body 10s
+			idle 2m
+		}
+		# a mesma porta recebe http e https: o Cloudflare usa a que a pessoa digitou
+		listener_wrappers {
+			http_redirect
+			tls
+		}
+	}
+}
+
+(site) {
+	root * /srv
+	encode
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		# só roda programa vindo deste site; nada escrito dentro do HTML, nem de fora
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		Permissions-Policy "serial=(self), camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy same-origin
+		# sempre confere se mudou: o menu e versoes.json precisam ser da mesma versão
+		Cache-Control no-cache
+	}
+	file_server
+}
+
+# só dentro do container, para o teste de saúde
+http://:8080 {
+	import site
+}
+
+# para o Cloudflare, com um certificado feito aqui mesmo
+https://{$SITE_HOST:localhost}:8443 {
+	tls internal
+	header Strict-Transport-Security max-age=15552000
+	import site
+}

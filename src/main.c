@@ -15,9 +15,10 @@
 #include "fonte.h"
 #include "esp.h"
 #include "md5.h"
+#include "idiomas.h"
 
 #define NOME      "Psio Plus"
-#define VERSAO    "1.0.31" // o último número sobe a cada versão
+#define VERSAO    "1.0.33" // o último número sobe a cada versão
 #define AUTORIA   "by notth4tcold"
 #define LARG      320
 #define ALT       240
@@ -26,6 +27,7 @@
 #define LISTA_Y   42
 #define FONTE_X   960
 #define LISA_X    896
+#define JA_X      832
 #define CAPA_X    640
 #define CAPA_MAX  128
 #define PAPEL_X   320
@@ -57,10 +59,14 @@ static int strcasecmp(const char *a, const char *b) {
 
 static struct {
 	int pal, regiao, direto, fastboot, som, cor, japones, papel, az, protetor, x, y;
-	int progressivo, logo, boot_rapido, vibra, igr, conquistas, aviso, toque, volume; // toque: 0 não, 1 a 3 qual
-} _op = { .progressivo = 1, .logo = 1, .vibra = 1, .regiao = 3, .fastboot = 1, .som = 1, .cor = 4, .az = 1, .protetor = 1 };
+	int progressivo, logo, boot_rapido, vibra, igr, conquistas, aviso, toque, volume, idioma; // toque: 0 não, 1 a 3 qual
+} _op = { .progressivo = 1, .logo = 1, .vibra = 1, .regiao = 3, .fastboot = 1, .som = 1, .cor = 4, .az = 1, .protetor = 1, .idioma = INGLES };
 
 #define OP_IGR 0x2e // posição que os menus 2.6.28 e 2.7.19 não usam: bit 0 = IGR, 1 = conquistas, 3 e 4 = onde vai o aviso, 2 e 5 a 7 = som: 0 não, ou 1 + qual + 3 x volume
+
+// Idioma: cada menu original deixa uma posição sem uso. O A no alto diz que o valor é nosso.
+#define OP_IDIOMA (cart_em_sequencia() ? 0x16 : 0x19)
+static int _idioma_escolhido;
 
 static uint8_t _dsp; // modo de áudio que o menu 2.7.19 deixou salvo (0 = K1V4, o de fábrica)
 
@@ -100,6 +106,9 @@ static void opcoes_ler(const uint8_t *c) {
 	_op.toque    = s ? 1 + (s - 1) % 3 : 0;
 	_op.volume   = s ? faixa((s - 1) / 3, 2, 0) : 0;
 	_op.aviso    = e >> 3 & 3; // CV_AVISO_...
+	_idioma_escolhido = c[OP_IDIOMA] >= 0xa0 && c[OP_IDIOMA] < 0xa0 + IDIOMAS;
+	if (_idioma_escolhido)
+		_op.idioma = c[OP_IDIOMA] - 0xa0;
 	if (_op.x < -20 || _op.x > 20)
 		_op.x = 0;
 	if (_op.y < -16 || _op.y > 16)
@@ -126,6 +135,32 @@ static void opcoes_montar(uint8_t *c) {
 	c[0x18] = _op.progressivo;
 	int s = _op.toque ? _op.toque + 3 * _op.volume : 0;
 	c[OP_IGR] = _op.igr | _op.conquistas << 1 | (s & 1) << 2 | _op.aviso << 3 | (s >> 1) << 5;
+	if (_idioma_escolhido)
+		c[OP_IDIOMA] = 0xa0 + _op.idioma;
+}
+
+/* Idiomas: o texto em português é a chave; ver ferramentas/idiomas.txt. T() traduz na hora de
+   desenhar; N_() só marca os textos das tabelas, que passam por T() depois. */
+
+#define N_(t) t
+
+static const char *T(const char *t) {
+	uint32_t h = 2166136261u;
+	int a = 0, b = TEXTOS - 1;
+	if (_op.idioma == PORTUGUES)
+		return t;
+	for (const uint8_t *p = (const uint8_t *) t; *p; p++)
+		h = (h ^ *p) * 16777619u;
+	while (a <= b) {
+		int m = (a + b) / 2;
+		if (_textos_soma[m] == h)
+			return _textos[m][_op.idioma - 1];
+		if (_textos_soma[m] < h)
+			a = m + 1;
+		else
+			b = m - 1;
+	}
+	return t; // igual em todos
 }
 
 /* Carga do console: linhas de vídeo gastas por quadro, pelo contador 1 */
@@ -178,6 +213,12 @@ static void video_iniciar(void) {
 	DrawSync(0);
 	setRECT(&f, LISA_X, 0, 64, 256);
 	LoadImage(&f, _lisa_px);
+	DrawSync(0);
+	setRECT(&f, JA_X, 0, 64, 256);
+	LoadImage(&f, _ja_px);
+	DrawSync(0);
+	setRECT(&f, FONTE_X, FONTE_H, LOGO_LADO / 2, LOGO_LADO);
+	LoadImage(&f, _logo_px);
 	DrawSync(0);
 	setRECT(&f, FONTE_X, 257, 16, 1);
 	LoadImage(&f, _clara_pal);
@@ -254,7 +295,7 @@ enum { BRANCO, CLARO, CINZA, AMARELO, ESCURO };        // ESCURO: sobre a faixa 
 static const uint8_t _tinta[][3] = { { 128, 128, 128 }, { 99, 103, 111 }, { 76, 83, 97 }, { 128, 91, 28 }, { 0, 0, 0 } };
 
 // Linha escolhida e medidores. O âmbar fica na posição 4, a que o menu original grava de fábrica.
-static const char *const _cores[] = { "Azul", "Vermelho", "Verde", "Amarelo", "Âmbar", "Branco" };
+static const char *const _cores[] = { N_("Azul"), N_("Vermelho"), N_("Verde"), N_("Amarelo"), N_("Âmbar"), N_("Branco") };
 static const uint8_t _rgb[][3] = { { 122, 172, 255 }, { 255, 122, 102 }, { 111, 214, 138 }, { 255, 228, 92 }, { 255, 182, 56 }, { 242, 244, 248 } };
 
 static void pagina(int camada, int dtd, int x, int modo) {
@@ -266,7 +307,7 @@ static void pagina(int camada, int dtd, int x, int modo) {
 
 typedef struct { int u, v, w, h, avanco; } Letra;
 
-// Próximo desenho do texto: 0 no fim, 1 letra, 2 botão ou figura (sempre na textura da MIUDA).
+// Próximo desenho do texto: 0 no fim, 1 letra, 2 botão ou figura (sempre na textura da MIUDA), 3 letra japonesa.
 static int letra(int f, const char **t, Letra *l) {
 	int c = (uint8_t) *(*t)++, n;
 	if (!c)
@@ -277,6 +318,20 @@ static int letra(int f, const char **t, Letra *l) {
 		l->w = l->avanco = _icone[c - 1][2] + 1;
 		l->h = ICONE_H;
 		return 2;
+	}
+	if (c >= 0xe0 && c < 0xf0 && **t) { // número da letra japonesa, em dois bytes; ver idiomas.py
+		n = (c & 15) << 6 | ((uint8_t) *(*t)++ & 63);
+		if (f == GRANDE && n < JA_GRANDES) {
+			l->u = n % JA_GRANDES_LINHA * JA_GRANDE;
+			l->v = n / JA_GRANDES_LINHA * JA_GRANDE;
+			l->w = l->h = l->avanco = JA_GRANDE;
+		} else {
+			l->u = n % JA_LINHA * JA_LADO;
+			l->v = JA_V + n / JA_LINHA * JA_LADO;
+			l->w = l->h = JA_LADO;
+			l->avanco = n < JA_ESTREITAS ? JA_LADO / 2 : JA_LADO;
+		}
+		return 3;
 	}
 	n = c >= ' ' && c < 127 ? c - ' ' : '?' - ' ';
 	if (c == 0xc3 && ((uint8_t) **t & 0xc0) == 0x80) {
@@ -315,39 +370,38 @@ static int largura(const char *t) {
 // y é o alto das maiúsculas. Devolve onde o texto terminou.
 static int escrever(int f, int x, int y, const char *t, int tinta) {
 	const uint8_t *c = _tinta[tinta];
-	int k, lx = f ? LISA_X : FONTE_X, topo = f ? _lisa_alt[f - 1][1] : 2;
+	int k, lx = f ? LISA_X : FONTE_X, topo = f ? _lisa_alt[f - 1][1] : 2, folha = lx;
 	Letra l;
 	while ((k = letra(f, &t, &l))) {
 		if (_p > _pri[_q] + sizeof(_pri[0]) - 1024)
 			break;
 		if (l.w) { // o espaço não se desenha
-			SPRT *s;
-			if (k == 2 && f)
-				pagina(C_TEXTO, 0, lx, 0); // as letras até aqui são de outra textura
-			s = (SPRT *) _p;
+			int nova = k == 2 ? FONTE_X : k == 3 ? JA_X : lx;
+			if (nova != folha) // as letras até aqui são de outra textura
+				pagina(C_TEXTO, 0, folha, 0);
+			folha = nova;
+			SPRT *s = (SPRT *) _p;
 			setSprt(s);
-			setXY0(s, x, y - (k == 2 ? 3 : topo));
+			setXY0(s, x, y - (k == 2 ? 3 : k == 3 ? l.h == JA_LADO ? f == GRANDE ? -2 : 3 : 3 : topo));
 			setUV0(s, l.u, l.v);
 			setWH(s, l.w, l.h);
-			if (k == 2 || !f) {
+			if (k == 2 || (k == 1 && !f)) {
 				setClut(s, FONTE_X, 256);
 			} else {
 				setClut(s, FONTE_X, tinta == ESCURO ? 258 : 257);
 			}
 			if (k == 2)
 				setRGB0(s, 128, 128, 128);
-			else if (f && tinta == ESCURO) // aqui a tinta é a cor da faixa; a letra sai preta
+			else if ((f || k == 3) && tinta == ESCURO) // aqui a tinta é a cor da faixa; a letra sai preta
 				setRGB0(s, _rgb[_op.cor][0], _rgb[_op.cor][1], _rgb[_op.cor][2]);
 			else
 				setRGB0(s, c[0], c[1], c[2]);
 			addPrim(&_ot[_q][C_TEXTO], s);
 			_p += sizeof(SPRT);
-			if (k == 2 && f)
-				pagina(C_TEXTO, 0, FONTE_X, 0);
 		}
 		x += l.avanco;
 	}
-	pagina(C_TEXTO, 0, lx, 0);
+	pagina(C_TEXTO, 0, folha, 0);
 	return x;
 }
 
@@ -393,8 +447,8 @@ static void nome_caber(char *d, const char *nome, int max, int f) {
 
 // Tira "(USA)" e parecidos do nome da pasta. Devolve a região, ou 0 se não achar.
 static const char *nome_limpo(char *d, const char *nome) {
-	static const char *const reg[][2] = { { "(USA", "América" }, { "(Europe", "Europa" }, { "(Japan", "Japão" },
-		{ "(Brazil", "Brasil" }, { "(World", "Mundial" }, { "(Asia", "Ásia" } };
+	static const char *const reg[][2] = { { "(USA", N_("América") }, { "(Europe", N_("Europa") }, { "(Japan", N_("Japão") },
+		{ "(Brazil", N_("Brasil") }, { "(World", N_("Mundial") }, { "(Asia", N_("Ásia") } };
 	nome_curto(d, nome, 63);
 	for (char *p = d; (p = strchr(p, '(')); p++)
 		for (unsigned i = 0; i < sizeof(reg) / sizeof(reg[0]); i++) {
@@ -458,10 +512,27 @@ static void etapas_desenhar(void) {
 		miudo(17, 42 + i * 9, _log[i], CLARO);
 }
 
+static void logo_desenhar(int x, int y) {
+	const uint8_t *c = _rgb[_op.cor];
+	for (int i = 0; i < 2; i++) { // a lua e o mais
+		SPRT *s = (SPRT *) _p;
+		setSprt(s);
+		setXY0(s, x, y);
+		setUV0(s, i * LOGO_LADO, FONTE_H);
+		setWH(s, LOGO_LADO, LOGO_LADO);
+		setClut(s, FONTE_X, 257);
+		setRGB0(s, i ? c[0] / 2 : 128, i ? c[1] / 2 : 128, i ? c[2] / 2 : 128);
+		addPrim(&_ot[_q][C_TEXTO], s);
+		_p += sizeof(SPRT);
+	}
+	pagina(C_TEXTO, 0, FONTE_X, 0);
+}
+
 // Tela de carregamento. A linha de baixo mostra a etapa: se travar, diz onde.
 static void barra_desenhar(int por_cento, const char *t) {
 	const uint8_t *c = _rgb[_op.cor];
 	papel_desenhar();
+	logo_desenhar(160 - LOGO_LADO / 2, 34);
 	escrever(GRANDE, 160 - largura_de(GRANDE, NOME) / 2, 84, NOME, BRANCO);
 	escrever(MIUDA, 160 - largura_de(MIUDA, "version " VERSAO) / 2, 108, "version " VERSAO, CINZA);
 	caixa(70, 130, (por_cento > 100 ? 100 : por_cento) * 180 / 100, 4, c[0], c[1], c[2]);
@@ -572,6 +643,7 @@ static int      _capa_w, _capa_h;
 static CartInfo _info;
 static uint8_t  _id, _fs;
 static char     _aviso[64];
+static int      _aviso_erro;       // fica até a pessoa mexer, em vez de sumir sozinho
 
 static const char *extensao(const char *nome) {
 	const char *p = strrchr(nome, '.');
@@ -776,7 +848,8 @@ static void papel_ler(void) {
 	_papel_ok = tam > 0 && !papel_decodificar(tam);
 	if (!_papel_ok) {
 		_tem_papel = 0;
-		strcpy(_aviso, "WALLPAPER.BMP: use 320x240, 24 bits");
+		_aviso_erro = 0;
+		strcpy(_aviso, T("WALLPAPER.BMP: use 320x240, 24 bits"));
 	}
 }
 
@@ -808,7 +881,7 @@ static void papel_desenhar(void) {
 static void lista_demo(void) {
 	_n = 40;
 	for (int i = 0; i < _n; i++) {
-		sprintf(_itens[i].nome, "Jogo de exemplo %d", i + 1);
+		sprintf(_itens[i].nome, T("Jogo de exemplo %d"), i + 1);
 		_itens[i].pasta = 1;
 		_itens[i].id    = i;
 	}
@@ -969,8 +1042,8 @@ static void tela_volta(void) {
 	for (;;) {
 		uint16_t b = botoes();
 		int y = 44;
-		cabecalho("O PSIO não deu a lista", VERSAO);
-		texto_em(17, y, "Tire uma foto desta tela.", AMARELO);
+		cabecalho(T("O PSIO não deu a lista"), VERSAO);
+		texto_em(17, y, T("Tire uma foto desta tela."), AMARELO);
 		for (int j = 0; j < JEITOS; j++) {
 			sprintf(l, "%d %s", j + 1, _jeito[j]);
 			miudo(17, y + 18 + j * 11, l, CLARO);
@@ -987,8 +1060,8 @@ static void tela_volta(void) {
 				n += sprintf(l + n, "%02X", s[i]);
 			miudo(17, y + 12 + k * 11, l, CLARO);
 		}
-		texto_em(17, y + 40, "Depois da foto, aperte X para reiniciar.", CLARO);
-		rodape(B_XIS " Reiniciar   " B_BOLA " Fechar");
+		texto_em(17, y + 40, T("Depois da foto, aperte X para reiniciar."), CLARO);
+		rodape(T(B_XIS " Reiniciar   " B_BOLA " Fechar"));
 		quadro();
 		if (b & PAD_CIRCLE)
 			return;
@@ -999,7 +1072,8 @@ static void tela_volta(void) {
 	controle_parar();
 	cart_cmd91(); // no midboot é ele que faz o cartucho reiniciar o console
 	VSync(180);
-	strcpy(_aviso, "O cartucho não reiniciou o console");
+	_aviso_erro = 0;
+	strcpy(_aviso, T("O cartucho não reiniciou o console"));
 	controle_ligar();
 }
 
@@ -1014,7 +1088,8 @@ static int lista_raiz(void) {
 		return 0;
 	}
 	if (volta_tentar()) {
-		sprintf(_aviso, "Erro %d ao ler a lista", _n);
+		_aviso_erro = 1;
+		sprintf(_aviso, T("Erro %d ao ler a lista"), _n);
 		if (!cartao_fora())
 			tela_volta();
 		_n = 0;
@@ -1066,8 +1141,10 @@ static int raiz_abrir(void) {
 
 static void lista_reler(void) {
 	_busca[0] = 0;
-	if (!lista_raiz())
-		strcpy(_aviso, "A lista foi relida");
+	if (!lista_raiz()) {
+		_aviso_erro = 0;
+		strcpy(_aviso, T("A lista foi relida"));
+	}
 }
 
 // O mesmo, fora do segundo plano. Devolve 1 se quem chamou deve desistir.
@@ -1428,7 +1505,7 @@ static void previa_desenhar(void) {
 		if (!_t_primeira)
 			_t_primeira = VSync(-1);
 	}
-	capa_moldura(222, LISTA_Y + 1, tem ? 0 : it->pasta && _capa_de[it->id] == SEM_LEITURA ? "..." : "Sem capa");
+	capa_moldura(222, LISTA_Y + 1, tem ? 0 : it->pasta && _capa_de[it->id] == SEM_LEITURA ? "..." : T("Sem capa"));
 	for (; linhas < 4 && *n; linhas++) { // nome inteiro, quebrado entre palavras
 		int k = 0, corte = 0;
 		while (*n == ' ')
@@ -1455,11 +1532,11 @@ static void previa_desenhar(void) {
 	}
 	y += 5;
 	if (regiao) {
-		miudo(222, y, regiao, CINZA);
+		miudo(222, y, T(regiao), CINZA);
 		y += 11;
 	}
 	if (_ndiscos_de[it->id] && it->pasta && y < 196) {
-		sprintf(l, _ndiscos_de[it->id] > 1 ? "%d discos" : "%d disco", _ndiscos_de[it->id]);
+		sprintf(l, _ndiscos_de[it->id] > 1 ? T("%d discos") : T("%d disco"), _ndiscos_de[it->id]);
 		miudo(222, y, l, CINZA);
 	}
 }
@@ -1586,7 +1663,7 @@ static char regiao_do_console(void) {
 }
 
 static const char *regiao_nome(char r) {
-	return r == 'A' ? "América" : r == 'E' ? "Europa" : r == 'I' ? "Japão" : 0;
+	return r == 'A' ? N_("América") : r == 'E' ? N_("Europa") : r == 'I' ? N_("Japão") : 0;
 }
 
 // A abertura da Sony só com jogo da região do console: nos outros a BIOS pode recusar o disco
@@ -1691,7 +1768,7 @@ static int conquistas_preparar(void) {
 
 	if (!_op.conquistas || !_op.direto || _demo)
 		return -1;
-	aviso_inicio("Preparando as conquistas...");
+	aviso_inicio(T("Preparando as conquistas..."));
 	controle_soltar();
 	esp_iniciar();
 	porta = esp_ponte();
@@ -1702,8 +1779,8 @@ static int conquistas_preparar(void) {
 			VSync(0);
 		}
 	}
-	const char *e = r < 7 ? "Sem o ESP32: jogo sem conquistas." : (esp_dados()[0] & 0x7f) < CV_VERSAO ? "Atualize o ESP32: jogo sem conquistas." : esp_dados()[1] != CV_CONECTADO ? "Sem Wi-Fi: jogo sem conquistas."
-		: !jogo_hash(hash) || !esp_jogo_comeca(hash, _exe_puro, !!_op.toque) ? "Não deu: jogo sem conquistas." : 0;
+	const char *e = r < 7 ? T("Sem o ESP32: jogo sem conquistas.") : (esp_dados()[0] & 0x7f) < CV_VERSAO ? T("Atualize o ESP32: jogo sem conquistas.") : esp_dados()[1] != CV_CONECTADO ? T("Sem Wi-Fi: jogo sem conquistas.")
+		: !jogo_hash(hash) || !esp_jogo_comeca(hash, _exe_puro, !!_op.toque) ? T("Não deu: jogo sem conquistas.") : 0;
 	if (!e)
 		return porta;
 	aviso_inicio(e);
@@ -1879,8 +1956,8 @@ static void tela_sem_cartao(void) {
 		botoes();
 		papel_desenhar();
 		janela(44, 88, 232, 54);
-		texto_meio(160, 101, "Cartão SD retirado", AMARELO);
-		texto_meio(160, 119, "Coloque o mesmo cartão de volta.", BRANCO);
+		texto_meio(160, 101, T("Cartão SD retirado"), AMARELO);
+		texto_meio(160, 119, T("Coloque o mesmo cartão de volta."), BRANCO);
 		quadro();
 	} while (cartao_fora());
 	VSync(25);
@@ -1912,7 +1989,7 @@ static void animacao_inicio(const char *nome) {
 			escrever(f_nome, 160 - largura_de(f_nome, l) / 2, y, l, !longa || f >= 48 ? BRANCO : f >= 36 ? CLARO : CINZA);
 		caixa(70, y + 28, w, 4, c[0], c[1], c[2]);
 		caixa(70, y + 28, 180, 4, 28, 35, 51);
-		texto_meio(160, y + 42, "Iniciando...", CINZA);
+		texto_meio(160, y + 42, T("Iniciando..."), CINZA);
 		if (f % nota == 0 && f / nota < 4) {
 			som_tocar(SOM_LOGO + f / nota);
 			if (_op.vibra && (longa || !f))
@@ -1951,29 +2028,29 @@ static void tela_jogo(const char *nome, int erro) {
 		uint16_t b = botoes();
 		int novo = disco;
 		jogo_titulo(nome);
-		capa_moldura(16, 44, _capa_w ? 0 : "Sem capa");
+		capa_moldura(16, 44, _capa_w ? 0 : T("Sem capa"));
 		if (!erro) {
-			static const char *const rot[] = { "Região", "Trilha CU2", "LibCrypt", "Discos" };
+			static const char *const rot[] = { N_("Região"), N_("Trilha CU2"), "LibCrypt", N_("Discos") };
 			for (int i = 0; i < 4; i++) {
-				texto_em(112, 48 + i * 15, rot[i], CINZA);
+				texto_em(112, 48 + i * 15, T(rot[i]), CINZA);
 				if (i == 3)
 					sprintf(l, "%d", _ndiscos ? _ndiscos : 1);
-				texto(190, 48 + i * 15, i == 0 ? (regiao_nome(_regiao) ? regiao_nome(_regiao) : "Desconhecida") :
-					i == 1 ? (_cu2 ? "Sim" : "Não") : i == 2 ? (tem_libcrypt() ? "Sim" : "Não") : l);
+				texto(190, 48 + i * 15, i == 0 ? (regiao_nome(_regiao) ? T(regiao_nome(_regiao)) : T("Desconhecida")) :
+					i == 1 ? (_cu2 ? T("Sim") : T("Não")) : i == 2 ? (tem_libcrypt() ? T("Sim") : T("Não")) : l);
 			}
 			nome_caber(l, _exe, 192, MIUDA);
 			if (!_op.fastboot && !_op.direto && !_demo) {
-				texto_em(112, 108, "Abertura", CINZA);
-				texto(190, 108, abertura_da_sony() ? "Sony" : "Só a do menu");
+				texto_em(112, 108, T("Abertura"), CINZA);
+				texto(190, 108, abertura_da_sony() ? "Sony" : T("Só a do menu"));
 				miudo(112, 126, l, CINZA);
 			} else {
 				miudo(112, 117, l, CINZA);
 			}
 			if (precisa_patch())
-				texto_em(17, 190, "Em console PAL, precisa de patch", AMARELO);
+				texto_em(17, 190, T("Em console PAL, precisa de patch"), AMARELO);
 		}
 		if (_ndiscos) {
-			texto_em(17, 140, "Começar pelo disco", CLARO);
+			texto_em(17, 140, T("Começar pelo disco"), CLARO);
 			for (int i = 0; i < _ndiscos; i++) {
 				if (i == disco)
 					selecao(16 + i * 34, 153, 28);
@@ -1999,13 +2076,13 @@ static void tela_jogo(const char *nome, int erro) {
 			continue;
 		}
 		if (erro) {
-			sprintf(l, "Não dá para iniciar: erro %d", erro);
+			sprintf(l, T("Não dá para iniciar: erro %d"), erro);
 			texto_em(112, 48, l, AMARELO);
-			rodape(B_BOLA " Voltar");
+			rodape(T(B_BOLA " Voltar"));
 		} else {
 			if (_ndiscos)
-				miudo(17 + _ndiscos * 34, 157, B_ESQ_DIR " Trocar", CLARO);
-			rodape(_demo ? B_XIS " Iniciar demo   " B_BOLA " Voltar" : B_XIS " Iniciar   " B_BOLA " Voltar");
+				miudo(17 + _ndiscos * 34, 157, T(B_ESQ_DIR " Trocar"), CLARO);
+			rodape(_demo ? T(B_XIS " Iniciar demo   " B_BOLA " Voltar") : T(B_XIS " Iniciar   " B_BOLA " Voltar"));
 			if (b & (PAD_CROSS | PAD_START)) {
 				animacao_inicio(nome);
 				jogo_iniciar(!_demo && !_op.direto);
@@ -2024,11 +2101,11 @@ static void quadro_carga(void) {
 	if (_abrindo) {
 		jogo_titulo(_abrindo);
 		capa_moldura(16, 44, _capa_w ? 0 : "...");
-		texto_em(112, 48, "Carregando...", CLARO);
+		texto_em(112, 48, T("Carregando..."), CLARO);
 	} else {
 		papel_desenhar();
 		janela(100, 104, 120, 30);
-		texto_meio(160, 115, "Carregando...", BRANCO);
+		texto_meio(160, 115, T("Carregando..."), BRANCO);
 	}
 	quadro();
 }
@@ -2136,7 +2213,8 @@ static void abrir(int rapido) {
 		if (_n < 0) {
 			int e = _n;
 			lista_voltar();
-			sprintf(_aviso, "Erro %d ao abrir a pasta", e);
+			_aviso_erro = 1;
+			sprintf(_aviso, T("Erro %d ao abrir a pasta"), e);
 			som_tocar(SOM_ERRO);
 			return;
 		}
@@ -2173,8 +2251,10 @@ static void abrir(int rapido) {
 		// um único jogo: abre direto; vários itens: mostra o conteúdo da pasta
 		if (r.jogos != 1 || r.pastas) {
 			_abrindo = 0;
-			if (!_nv)
-				strcpy(_aviso, "Pasta sem jogos");
+			if (!_nv) {
+				_aviso_erro = 0;
+				strcpy(_aviso, T("Pasta sem jogos"));
+			}
 			return;
 		}
 		it = &_itens[_vis[0]];
@@ -2229,7 +2309,7 @@ static const char *bios_nome(void) {
 	for (unsigned i = 0; i < sizeof(v) / sizeof(v[0]); i++)
 		if (v[i].crc == _bios_crc)
 			return v[i].nome;
-	return "DESCONHECIDA";
+	return T("DESCONHECIDA");
 }
 
 static int _gpu_tipo;
@@ -2277,19 +2357,19 @@ static void tela_info(void) {
 		uint16_t b = botoes();
 		const uint8_t *o = _info.opcoes;
 		int y = 44;
-		cabecalho("Sistema", 0);
-		linha(&y, "Versão do menu", NOME " " VERSAO " - " __DATE__);
-		sprintf(l, "%d de %d", _pastas, MAX_ITENS);
-		linha(&y, "Pastas", l);
+		cabecalho(T("Sistema"), 0);
+		linha(&y, T("Versão do menu"), NOME " " VERSAO " - " __DATE__);
+		sprintf(l, T("%d de %d"), _pastas, MAX_ITENS);
+		linha(&y, T("Pastas"), l);
 		sprintf(l, "%d.%d.%d", _info.arm >> 4, _info.arm & 15, _info.arm_build);
 		linha(&y, "Firmware ARM", l);
 		sprintf(l, "%s %02X/%02X/20%02X", _info.fpga, _info.data[0], _info.data[1], _info.data[2]);
 		linha(&y, "Firmware FPGA", l);
 		// só nosso: resume versões e console num número, para relatar problemas
 		sprintf(l, "%02X%02X%02X%X%X", _info.arm, _info.arm_build, _id, _fs & 15, _gpu_tipo);
-		linha(&y, "Cód. de diagnóstico", l);
+		linha(&y, T("Cód. de diagnóstico"), l);
 		nome_curto(l, _info.serial, 12);
-		linha(&y, "Serial do PSIO", l);
+		linha(&y, T("Serial do PSIO"), l);
 		sprintf(l, "%s (%08X)", _info.crc_loader == 0x4659b24a ? "1.4" :
 			_info.crc_loader == 0xc471e187 ? "1.3" : "?", (unsigned) _info.crc_loader);
 		linha(&y, "System loader", l);
@@ -2297,11 +2377,11 @@ static void tela_info(void) {
 			_info.crc_fastboot == 0x9d860fa2 ? "2.0" : "?", (unsigned) _info.crc_fastboot);
 		linha(&y, "Fastboot", l);
 		sprintf(l, "%s (%08X)", bios, (unsigned) _bios_crc);
-		linha(&y, "BIOS do PSX", l);
-		linha(&y, "Sist. de arquivos", _fs < 5 ? fs[_fs] : fs[0]);
+		linha(&y, T("BIOS do PSX"), l);
+		linha(&y, T("Sist. de arquivos"), _fs < 5 ? fs[_fs] : fs[0]);
 		nome_curto(l, !memcmp(o, "PSX", 3) && o[0x1a] >= ' ' ? (const char *) o + 0x1a : "N/A", 19);
-		linha(&y, "Usuário", l);
-		rodape(B_BOLA " Voltar");
+		linha(&y, T("Usuário"), l);
+		rodape(T(B_BOLA " Voltar"));
 		if (b & (PAD_CIRCLE | PAD_CROSS | PAD_TRIANGLE))
 			return;
 		quadro();
@@ -2310,7 +2390,7 @@ static void tela_info(void) {
 
 static void tela_diagnostico(void) {
 	extern uint8_t _end[];
-	static const char *const gpu[] = { "Desconhecida", "CXD8561Q/CXD9500Q", "CXD8514Q DP-VRAM" };
+	static const char *const gpu[] = { N_("Desconhecida"), "CXD8561Q/CXD9500Q", "CXD8514Q DP-VRAM" };
 	char l[64];
 	int livre = 0x801f8000 - (int) _end; // o topo da memória fica para a pilha
 
@@ -2318,34 +2398,34 @@ static void tela_diagnostico(void) {
 	for (;;) {
 		uint16_t b = botoes();
 		int y = 44, hz = _op.pal ? 50 : 60;
-		cabecalho("Diagnóstico", 0);
+		cabecalho(T("Diagnóstico"), 0);
 		sprintf(l, "%d bytes (%d%%)", livre, livre / (0x200000 / 100));
-		linha(&y, "Memória livre", l);
-		sprintf(l, "%dx%d %s %s", LARG, ALT, _op.pal ? "PAL" : "NTSC", _op.progressivo ? "progressiva" : "entrelaçada");
-		linha(&y, "Resolução", l);
-		linha(&y, "GPU", gpu[_gpu_tipo]);
-		linha(&y, "Controle", controle_nome());
-		linha(&y, "Vibração", controle_tem_motor() ? "Sim" : "Não");
+		linha(&y, T("Memória livre"), l);
+		sprintf(l, T("%dx%d %s %s"), LARG, ALT, _op.pal ? "PAL" : "NTSC", _op.progressivo ? T("progressiva") : T("entrelaçada"));
+		linha(&y, T("Resolução"), l);
+		linha(&y, "GPU", T(gpu[_gpu_tipo]));
+		linha(&y, T("Controle"), T(controle_nome()));
+		linha(&y, T("Vibração"), controle_tem_motor() ? T("Sim") : T("Não"));
 		medidor(y, _cpu);
 		sprintf(l, "%d%%", _cpu);
-		linha(&y, "Carga da CPU", l);
+		linha(&y, T("Carga da CPU"), l);
 		medidor(y, _gpu);
 		sprintf(l, "%d%%", _gpu);
-		linha(&y, "Carga da GPU", l);
+		linha(&y, T("Carga da GPU"), l);
 		sprintf(l, "%d (maior: %d)", _perdidos, _maior_salto);
-		linha(&y, "Quadros perdidos", l);
+		linha(&y, T("Quadros perdidos"), l);
 		int dl = _t_lista_pronta * 10 / hz, dp = _t_primeira * 10 / hz, dc = _carga * 10 / hz;
-		sprintf(l, "lista %d.%d s, capa %d.%d s", dl / 10, dl % 10, dp / 10, dp % 10);
-		linha(&y, "Tempo ao ligar", l);
-		sprintf(l, "%d, %d ms cada", _capas_lidas, _capas_lidas ? _capas_quadros * 1000 / hz / _capas_lidas : 0);
-		linha(&y, "Capas das pastas", l);
+		sprintf(l, T("lista %d.%d s, capa %d.%d s"), dl / 10, dl % 10, dp / 10, dp % 10);
+		linha(&y, T("Tempo ao ligar"), l);
+		sprintf(l, T("%d, %d ms cada"), _capas_lidas, _capas_lidas ? _capas_quadros * 1000 / hz / _capas_lidas : 0);
+		linha(&y, T("Capas das pastas"), l);
 		uint32_t total = cart_t_comandos + cart_t_leituras;
-		sprintf(l, "comandos %d%%, leituras %d%%", total ? (int) (cart_t_comandos / (total / 100 + 1)) : 0,
+		sprintf(l, T("comandos %d%%, leituras %d%%"), total ? (int) (cart_t_comandos / (total / 100 + 1)) : 0,
 			total ? (int) (cart_t_leituras / (total / 100 + 1)) : 0);
-		linha(&y, "Uso do cartucho", l);
+		linha(&y, T("Uso do cartucho"), l);
 		sprintf(l, "%d.%d s (L%d C%d J%d)", dc / 10, dc % 10, _t_lista, _t_capa, _t_jogo); // quadros por etapa
-		linha(&y, "Último jogo aberto", l);
-		rodape(B_QUADRADO " Testar vibração   " B_BOLA " Voltar");
+		linha(&y, T("Último jogo aberto"), l);
+		rodape(T(B_QUADRADO " Testar vibração   " B_BOLA " Voltar"));
 		if (b & PAD_SQUARE)
 			controle_vibrar(30);
 		if (b & (PAD_CIRCLE | PAD_CROSS | PAD_TRIANGLE))
@@ -2362,7 +2442,7 @@ static int confirmar(const char *l1, const char *l2) {
 		janela(40, 84, 240, 54);
 		texto_meio(160, 98, l1, AMARELO);
 		texto_meio(160, 114, l2, BRANCO);
-		rodape(B_XIS " Sim   " B_BOLA " Não");
+		rodape(T(B_XIS " Sim   " B_BOLA " Não"));
 		quadro();
 		if (b & PAD_CROSS)
 			return 1;
@@ -2377,7 +2457,8 @@ static void opcoes_salvar(void) {
 	static CartInfo lido;
 
 	if (_demo || !CART_ID_OK(_id) || _info.modo == 2 || !opcoes_validas(_info.opcoes)) {
-		strcpy(_aviso, "As opções valem só até desligar");
+		_aviso_erro = 0;
+		strcpy(_aviso, T("As opções valem só até desligar"));
 		return;
 	}
 	memset(bloco, 0, sizeof(bloco));
@@ -2385,23 +2466,25 @@ static void opcoes_salvar(void) {
 	opcoes_montar(bloco);
 	if (!memcmp(bloco, _info.opcoes, TAM_OPCOES))
 		return;
-	if (!confirmar("Salvar as mudanças no PSIO?", "Não desligue durante a gravação."))
+	if (!confirmar(T("Salvar as mudanças no PSIO?"), T("Não desligue durante a gravação.")))
 		return;
 	for (int i = 0; i < 2; i++) {
 		papel_desenhar();
 		janela(100, 104, 120, 30);
-		texto_meio(160, 115, "Salvando...", BRANCO);
+		texto_meio(160, 115, T("Salvando..."), BRANCO);
 		quadro();
 	}
 	cart_salvar(bloco);
 	VSync(15);
 	if (cart_info(&lido) || memcmp(lido.opcoes, bloco, TAM_OPCOES)) {
-		strcpy(_aviso, "Erro: as opções não foram salvas");
+		_aviso_erro = 1;
+		strcpy(_aviso, T("Erro: as opções não foram salvas"));
 		som_tocar(SOM_ERRO);
 		return;
 	}
 	_info = lido;
-	strcpy(_aviso, "Opções salvas no PSIO");
+	_aviso_erro = 0;
+	strcpy(_aviso, T("Opções salvas no PSIO"));
 	vibrar(8);
 }
 
@@ -2418,14 +2501,14 @@ static void barra_rolagem(int x, int topo, int total, int linhas) {
 /* Wi-Fi: o ESP32 fica ligado ao cartão de memória (ver esp.h). */
 
 // Digita em "buf" (até max letras). Devolve 1 em Start, 0 se desistiu.
-// "tela" é o que vai no alto; "senha" permite esconder as letras.
+// "tela" é o que vai no alto; "senha" começa escondida; o olho no campo mostra como está.
 static int teclado(const char *tela, const char *titulo, const char *ajuda, const char *fim_diz, char *buf, int max, int minimo, int senha) {
 	static const char paginas[3][41] = {
 		"abcdefghijklmnopqrstuvwxyz0123456789-_. ",
 		"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_. ",
 		"!@#$%&*()+=/\\|?<>[]{}:;,.'\"`~^-_0123456 ",
 	};
-	int s = 0, pag = 0, esconde = 0;
+	int s = 0, pag = 0, esconde = senha;
 	char l[CV_SENHA_MAX + 40];
 
 	som_tocar(SOM_ABRIR);
@@ -2464,9 +2547,11 @@ static int teclado(const char *tela, const char *titulo, const char *ajuda, cons
 			memset(l, '*', n);
 		strcpy(l + n, VSync(-1) >> 4 & 1 ? "_" : "");
 		const char *fim = l; // senha comprida: mostra o final
-		while (largura_de(NEGRITA, fim) > 280)
+		while (largura_de(NEGRITA, fim) > (senha ? 262 : 280))
 			fim++;
 		escrever(NEGRITA, 17, 62, fim, AMARELO);
+		if (senha)
+			texto_em(290, 62, esconde ? B_OLHO_FECHADO : B_OLHO, CLARO);
 		for (int i = 0; i < 40; i++) {
 			int x = 43 + i % 10 * 26, y = 84 + i / 10 * PASSO;
 			char c[3] = { paginas[pag][i], 0, 0 };
@@ -2477,11 +2562,11 @@ static int teclado(const char *tela, const char *titulo, const char *ajuda, cons
 			escrever(NEGRITA, x - largura_de(NEGRITA, c) / 2, y + 4, c, i == s ? ESCURO : CLARO);
 		}
 		caixa(16, 146, 288, 1, 28, 35, 51);
-		texto_em(17, 154, B_L1 B_R1 "  Minúsculas, maiúsculas e sinais", CINZA);
+		texto_em(17, 154, T(B_L1 B_R1 "  Minúsculas, maiúsculas e sinais"), CINZA);
 		if (senha)
-			texto_em(17, 170, B_SELECT "  Esconder ou mostrar a senha", CINZA);
+			texto_em(17, 170, esconde ? T(B_SELECT "  Mostrar a senha") : T(B_SELECT "  Esconder a senha"), CINZA);
 		texto_em(17, 186, ajuda, CINZA);
-		strcpy(l, B_XIS " Letra  " B_QUADRADO " Apagar  " B_BOLA " Voltar  " B_START " ");
+		strcpy(l, T(B_XIS " Letra  " B_QUADRADO " Apagar  " B_BOLA " Voltar  " B_START " "));
 		strcat(l, fim_diz);
 		rodape(l);
 		quadro();
@@ -2531,8 +2616,8 @@ static void sinal_desenhar(int x, int y, int dbm, int escuro) {
 
 static void tela_wifi(void) {
 	static RedeWifi redes[32];
-	static const char *const estados[] = { "Nenhuma rede configurada", "Conectando...", "Conectado", "Senha errada",
-		"Rede não encontrada", "Não deu para conectar" };
+	static const char *const estados[] = { N_("Nenhuma rede configurada"), N_("Conectando..."), N_("Conectado"), N_("Senha errada"),
+		N_("Rede não encontrada"), N_("Não deu para conectar") };
 	enum { VER, PROCURAR, LISTAR, ENVIAR_REDE, ENVIAR_SENHA } fase = VER;
 	const int linhas = 8;
 	char senha[CV_SENHA_MAX + 1] = "", nome[CV_REDE_MAX + 1], atual[CV_REDE_MAX + 1] = "", l[64];
@@ -2645,7 +2730,7 @@ static void tela_wifi(void) {
 			if ((b & PAD_CROSS) && total) {
 				rede_mostrar(nome, redes[s].nome);
 				senha[0] = 0;
-				if (!redes[s].senha || teclado("Senha do Wi-Fi", nome, "A senha fica guardada no ESP32, não no PSIO.", "Conectar", senha, CV_SENHA_MAX, 8, 1)) {
+				if (!redes[s].senha || teclado(T("Senha do Wi-Fi"), nome, T("A senha fica guardada no ESP32, não no PSIO."), T("Conectar"), senha, CV_SENHA_MAX, 8, 1)) {
 					fase = ENVIAR_REDE;
 					espera = 90;
 				}
@@ -2653,26 +2738,26 @@ static void tela_wifi(void) {
 			}
 		}
 
-		sprintf(l, "%d rede%s", total, total == 1 ? "" : "s");
+		sprintf(l, total == 1 ? T("%d rede") : T("%d redes"), total);
 		cabecalho("Wi-Fi", lista ? l : 0);
 		if (erro) {
 			janela(10, 60, 300, 104);
-			texto_meio(160, 72, erro == ESP_SEM_CARTAO ? "Cartão de memória com Wi-Fi não encontrado" : "O ESP32 não respondeu", AMARELO);
+			texto_meio(160, 72, erro == ESP_SEM_CARTAO ? T("Cartão de memória com Wi-Fi não encontrado") : T("O ESP32 não respondeu"), AMARELO);
 			static const char *const ajuda[2][4] = {
-				{ "Precisa de um PSXMemCard Gen2 ou parecido,", "com a firmware do PS1 Link e em modo PS1.", "Pode ficar na entrada 1 ou na 2.", "O resto do menu funciona sem ele." },
-				{ "O cartão está certo, mas falta o ESP32.", "Confira se ele está ligado na energia e se", "o cabo até o cartão passa dados.", "O resto do menu funciona sem ele." },
+				{ N_("Precisa de um PSXMemCard Gen2 ou parecido,"), N_("com a firmware do PS1 Link e em modo PS1."), N_("Pode ficar na entrada 1 ou na 2."), N_("O resto do menu funciona sem ele.") },
+				{ N_("O cartão está certo, mas falta o ESP32."), N_("Confira se ele está ligado na energia e se"), N_("o cabo até o cartão passa dados."), N_("O resto do menu funciona sem ele.") },
 			};
 			for (int i = 0; i < 4; i++)
-				texto_meio(160, 94 + i * 15, ajuda[erro == ESP_CALADO][i], CLARO);
-			rodape(B_XIS " Tentar de novo   " B_BOLA " Voltar");
+				texto_meio(160, 94 + i * 15, T(ajuda[erro == ESP_CALADO][i]), CLARO);
+			rodape(T(B_XIS " Tentar de novo   " B_BOLA " Voltar"));
 			quadro();
 			continue;
 		}
 		janela(10, 38, 300, 32);
 		if (ocupado)
-			texto_em(17, 43, "Enviando ao ESP32...", AMARELO);
+			texto_em(17, 43, T("Enviando ao ESP32..."), AMARELO);
 		else
-			texto_em(17, 43, estado < 0 ? "Falando com o ESP32..." : estados[estado], estado == CV_CONECTADO ? BRANCO : AMARELO);
+			texto_em(17, 43, estado < 0 ? T("Falando com o ESP32...") : T(estados[estado]), estado == CV_CONECTADO ? BRANCO : AMARELO);
 		if (estado == CV_CONECTADO && !ocupado) {
 			sinal_desenhar(288, 43, sinal, 0);
 			sprintf(l, "%d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
@@ -2684,10 +2769,10 @@ static void tela_wifi(void) {
 		}
 		if (!lista) {
 			if (procurou)
-				texto_meio(160, 126, "Procurando redes...", CINZA);
+				texto_meio(160, 126, T("Procurando redes..."), CINZA);
 		} else if (!total) {
-			texto_meio(160, 120, "Nenhuma rede encontrada.", CLARO);
-			texto_meio(160, 136, "O ESP32 só enxerga redes de 2,4 GHz.", CINZA);
+			texto_meio(160, 120, T("Nenhuma rede encontrada."), CLARO);
+			texto_meio(160, 136, T("O ESP32 só enxerga redes de 2,4 GHz."), CINZA);
 		}
 		if (s < topo)
 			topo = s;
@@ -2701,14 +2786,14 @@ static void tela_wifi(void) {
 			rede_caber(l, nome, 200, i == s ? NEGRITA : LISA);
 			escrever(i == s ? NEGRITA : LISA, 17, y + 4, l, i == s ? ESCURO : CLARO);
 			if (!redes[i].senha)
-				escrever(i == s ? NEGRITA : LISA, 234, y + 4, "Aberta", i == s ? ESCURO : CINZA);
+				escrever(i == s ? NEGRITA : LISA, 234, y + 4, T("Aberta"), i == s ? ESCURO : CINZA);
 			sinal_desenhar(278, y + 3, redes[i].sinal, i == s);
 		}
 		if (lista && total > linhas) {
 			int h = linhas * PASSO * linhas / total;
 			caixa(306, 78 + (linhas * PASSO - h) * topo / (total - linhas), 2, h, 86, 98, 125);
 		}
-		rodape(lista && total ? B_XIS " Conectar   " B_QUADRADO " Procurar   " B_BOLA " Voltar" : lista ? B_QUADRADO " Procurar   " B_BOLA " Voltar" : B_BOLA " Voltar");
+		rodape(lista && total ? T(B_XIS " Conectar   " B_QUADRADO " Procurar   " B_BOLA " Voltar") : lista ? T(B_QUADRADO " Procurar   " B_BOLA " Voltar") : T(B_BOLA " Voltar"));
 		quadro();
 	}
 	memset(senha, 0, sizeof(senha));
@@ -2718,18 +2803,18 @@ static void tela_wifi(void) {
 /* Link: o que depende do ESP32. Só abre quando ele responde. */
 
 static void tela_link(void) {
-	static const char *const sim[] = { "Não", "Sim" }, *const onde[] = { "No canto direito", "No meio", "Não" };
-	static const char *const sons[] = { "Não", "Clássico", "Moeda", "Fanfarra" }, *const volumes[] = { "Normal", "Alto", "Baixo" };
-	static const char *const redes[] = { "Sem rede", "Conectando...", "Conectado", "Senha errada", "Rede não encontrada", "Não conectou" };
-	static const char *const contas[] = { "Entrar", "Entrando...", "", "Recusada", "Sem resposta" };
+	static const char *const sim[] = { N_("Não"), N_("Sim") }, *const onde[] = { N_("No canto direito"), N_("No meio"), N_("Não") };
+	static const char *const sons[] = { N_("Não"), N_("Clássico"), N_("Moeda"), N_("Fanfarra") }, *const volumes[] = { N_("Normal"), N_("Alto"), N_("Baixo") };
+	static const char *const redes[] = { N_("Sem rede"), N_("Conectando..."), N_("Conectado"), N_("Senha errada"), N_("Rede não encontrada"), N_("Não conectou") };
+	static const char *const contas[] = { N_("Entrar"), N_("Entrando..."), "", N_("Recusada"), N_("Sem resposta") };
 	const struct { const char *nome; int *v, max; const char *const *t; const char *a, *b; } op[] = {
-		{ "Wi-Fi",              0, 0, 0, "Conecta o ESP32 à internet.", "Ele só enxerga redes de 2,4 GHz." },
-		{ "RetroAchievements",  0, 0, 0, "Sua conta do retroachievements.org.", "A senha não fica guardada no PSIO." },
-		{ "Conquistas no jogo", &_op.conquistas, 1, sim, "Liga as conquistas ao abrir um jogo.", "O jogo demora uns segundos a mais para abrir." },
-		{ "Aviso na tela",      &_op.aviso, 2, onde, "Onde aparece o nome da conquista,", "no alto da tela, durante o jogo." },
-		{ "Som da conquista",   &_op.toque, 3, sons, "Toca ao ganhar uma conquista. Ocupa memória:", "em jogo com conquistas demais, pode faltar alguma." },
-		{ "Volume do som",      &_op.volume, 2, volumes, "O quanto o som da conquista se destaca", "da música do jogo." },
-		{ "Luz da placa",       &_luz, 1, sim, "A luz colorida do ESP32.", "Verde é tudo pronto; dourada, conquista." },
+		{ "Wi-Fi",              0, 0, 0, N_("Conecta o ESP32 à internet."), N_("Ele só enxerga redes de 2,4 GHz.") },
+		{ "RetroAchievements",  0, 0, 0, N_("Sua conta do retroachievements.org."), N_("A senha não fica guardada no PSIO.") },
+		{ N_("Conquistas no jogo"), &_op.conquistas, 1, sim, N_("Liga as conquistas ao abrir um jogo."), N_("O jogo demora uns segundos a mais para abrir.") },
+		{ N_("Aviso na tela"),      &_op.aviso, 2, onde, N_("Onde aparece o nome da conquista,"), N_("no alto da tela, durante o jogo.") },
+		{ N_("Som da conquista"),   &_op.toque, 3, sons, N_("Toca ao ganhar uma conquista. Ocupa memória:"), N_("em jogo com conquistas demais, pode faltar alguma.") },
+		{ N_("Volume do som"),      &_op.volume, 2, volumes, N_("O quanto o som da conquista se destaca"), N_("da música do jogo.") },
+		{ N_("Luz da placa"),       &_luz, 1, sim, N_("A luz colorida do ESP32."), N_("Verde é tudo pronto; dourada, conquista.") },
 	};
 	enum { CONTA = 1 };
 	const int total = sizeof(op) / sizeof(op[0]);
@@ -2831,12 +2916,12 @@ static void tela_link(void) {
 			} else if (ocupado || estado_conta < 0) {
 				som_tocar(SOM_ERRO);
 			} else if (estado_conta == CV_CONTA_LIGADA) {
-				if (confirmar("Sair da conta do RetroAchievements?", "As conquistas já ganhas continuam no site."))
+				if (confirmar(T("Sair da conta do RetroAchievements?"), T("As conquistas já ganhas continuam no site.")))
 					fazer = CV_SAIR;
 			} else if (estado != CV_CONECTADO) {
 				som_tocar(SOM_ERRO);
-			} else if (teclado("RetroAchievements", "Nome de usuário", "O mesmo do site retroachievements.org.", "Seguir", usuario, CV_REDE_MAX, 2, 0)
-					&& teclado("RetroAchievements", "Senha da conta", "O ESP32 usa a senha só para entrar.", "Entrar", senha, CV_SENHA_MAX, 1, 1)) {
+			} else if (teclado("RetroAchievements", T("Nome de usuário"), T("O mesmo do site retroachievements.org."), T("Seguir"), usuario, CV_REDE_MAX, 2, 0)
+					&& teclado("RetroAchievements", T("Senha da conta"), T("O ESP32 usa a senha só para entrar."), T("Entrar"), senha, CV_SENHA_MAX, 1, 1)) {
 				fazer = CV_USUARIO;
 			} else {
 				memset(senha, 0, sizeof(senha));
@@ -2846,22 +2931,22 @@ static void tela_link(void) {
 
 		cabecalho("Link", 0);
 		janela(10, 171, 298, 31);
-		const char *a1 = op[s].a, *a2 = op[s].b;
+		const char *a1 = T(op[s].a), *a2 = T(op[s].b);
 		if (fora) {
-			a1 = "As conquistas só funcionam no modo Direto.";
-			a2 = "Mude o Modo de início, nas Opções.";
+			a1 = T("As conquistas só funcionam no modo Direto.");
+			a2 = T("Mude o Modo de início, nas Opções.");
 		} else if (s == CONTA && estado_conta == CV_CONTA_LIGADA) {
-			a1 = "Conta ligada.";
-			a2 = B_XIS " sai dela neste ESP32.";
+			a1 = T("Conta ligada.");
+			a2 = T(B_XIS " sai dela neste ESP32.");
 		} else if (s == CONTA && estado >= 0 && estado != CV_CONECTADO) {
-			a1 = "Conecte o Wi-Fi primeiro.";
+			a1 = T("Conecte o Wi-Fi primeiro.");
 			a2 = "";
 		} else if (s == CONTA && estado_conta == CV_CONTA_RECUSADA) {
-			a1 = "O site não aceitou o usuário ou a senha.";
-			a2 = B_XIS " tenta de novo.";
+			a1 = T("O site não aceitou o usuário ou a senha.");
+			a2 = T(B_XIS " tenta de novo.");
 		} else if (s == CONTA && estado_conta == CV_CONTA_SEM_RESPOSTA) {
-			a1 = "O site não respondeu. Veja se o Wi-Fi tem";
-			a2 = "internet e tente de novo.";
+			a1 = T("O site não respondeu. Veja se o Wi-Fi tem");
+			a2 = T("internet e tente de novo.");
 		}
 		texto_em(17, 176, a1, CLARO);
 		texto_em(17, 189, a2, CLARO);
@@ -2871,16 +2956,16 @@ static void tela_link(void) {
 			if (i == s)
 				selecao(10, y, 290);
 			if (op[i].v)
-				v = _op.direto || op[i].v == &_luz ? op[i].t[*op[i].v] : "Só no Direto";
+				v = _op.direto || op[i].v == &_luz ? T(op[i].t[*op[i].v]) : T("Só no Direto");
 			else if (i == CONTA)
-				v = estado_conta < 0 ? "..." : ocupado ? contas[CV_CONTA_ENTRANDO] : estado_conta == CV_CONTA_LIGADA ? conta : contas[estado_conta];
+				v = estado_conta < 0 ? "..." : ocupado ? T(contas[CV_CONTA_ENTRANDO]) : estado_conta == CV_CONTA_LIGADA ? conta : T(contas[estado_conta]);
 			else
-				v = estado < 0 ? "..." : estado == CV_CONECTADO && rede[0] ? rede : redes[estado];
+				v = estado < 0 ? "..." : estado == CV_CONECTADO && rede[0] ? rede : T(redes[estado]);
 			rede_caber(l, v, 128, f);
-			escrever(f, 17, y + 4, op[i].nome, i == s ? ESCURO : op[i].v && op[i].v != &_luz && !_op.direto ? CINZA : CLARO);
+			escrever(f, 17, y + 4, T(op[i].nome), i == s ? ESCURO : op[i].v && op[i].v != &_luz && !_op.direto ? CINZA : CLARO);
 			escrever(f, 168, y + 4, l, i == s ? ESCURO : CINZA);
 		}
-		rodape(fora ? B_BOLA " Voltar" : op[s].v ? B_ESQ_DIR " Mudar   " B_BOLA " Voltar" : B_XIS " Abrir   " B_BOLA " Voltar");
+		rodape(fora ? T(B_BOLA " Voltar") : op[s].v ? T(B_ESQ_DIR " Mudar   " B_BOLA " Voltar") : T(B_XIS " Abrir   " B_BOLA " Voltar"));
 		quadro();
 	}
 	memset(senha, 0, sizeof(senha));
@@ -2890,20 +2975,20 @@ static void tela_link(void) {
 // Todos os botões da lista, que não cabem no rodapé.
 static void tela_botoes(void) {
 	static const char *const b1[] = { B_XIS, B_START, B_QUADRADO, B_TRIANGULO, B_BOLA, B_CIMA_BAIXO, B_ESQ_DIR " " B_L1 B_R1, B_L2 B_R2, B_SELECT };
-	static const char *const t1[] = { "Abrir o jogo", "Jogar direto, sem abrir", "Buscar pelo nome", "Opções",
-		"Voltar ou limpar a busca", "Mudar de jogo", "Mudar de página", "Mudar de letra", "Mostrar ou esconder as capas" };
+	static const char *const t1[] = { N_("Abrir o jogo"), N_("Jogar direto, sem abrir"), N_("Buscar pelo nome"), N_("Opções"),
+		N_("Voltar ou limpar a busca"), N_("Mudar de jogo"), N_("Mudar de página"), N_("Mudar de letra"), N_("Mostrar ou esconder as capas") };
 	som_tocar(SOM_ABRIR);
 	for (;;) {
 		uint16_t b = botoes();
-		cabecalho("Botões", 0);
+		cabecalho(T("Botões"), 0);
 		for (int i = 0; i < 9; i++) {
 			const char *d = b1[i];
 			if (_op.japones && (i == 0 || i == 4))
 				d = i ? B_XIS : B_BOLA;
 			miudo(17, 46 + i * 17, d, BRANCO);
-			texto_em(86, 46 + i * 17, t1[i], CLARO);
+			texto_em(86, 46 + i * 17, T(t1[i]), CLARO);
 		}
-		rodape(B_BOLA " Voltar");
+		rodape(T(B_BOLA " Voltar"));
 		if (b & (PAD_CIRCLE | PAD_CROSS | PAD_TRIANGLE))
 			return;
 		quadro();
@@ -2916,37 +3001,38 @@ static int so_no_outro_modo(const int *v) {
 }
 
 static void tela_opcoes(void) {
-	static const char *const sim[] = { "Não", "Sim" }, *const video[] = { "NTSC", "PAL" };
-	static const char *const reg[] = { "América", "Europa", "Japão", "Automática" };
-	static const char *const modo[] = { "Midboot", "Direto" }, *const confirma[] = { B_XIS, B_BOLA };
-	static const char *const som[] = { "Não", "Sim", "Sem rolagem" }, *const vib[] = { "Não", "Sim", "Só no início" };
-	static const char *const logo[] = { "Longa", "Curta", "Não" };
+	static const char *const sim[] = { N_("Não"), N_("Sim") }, *const video[] = { "NTSC", "PAL" };
+	static const char *const reg[] = { N_("América"), N_("Europa"), N_("Japão"), N_("Automática") };
+	static const char *const modo[] = { "Midboot", N_("Direto") }, *const confirma[] = { B_XIS, B_BOLA };
+	static const char *const som[] = { N_("Não"), N_("Sim"), N_("Sem rolagem") }, *const vib[] = { N_("Não"), N_("Sim"), N_("Só no início") };
+	static const char *const logo[] = { N_("Longa"), N_("Curta"), N_("Não") };
 	// "a" e "b" são as duas linhas da explicação (até uns 50 caracteres cada)
 	const char *sem_fastboot = regiao_nome(regiao_do_console())
-		? "Não: abertura só em jogo da região do console." : "Não: sem efeito neste console.";
+		? N_("Não: abertura só em jogo da região do console.") : N_("Não: sem efeito neste console.");
 	const struct { const char *nome; int *v, min, max; const char *const *t; const char *a, *b; } op[] = {
-		{ "Sistema de vídeo",     &_op.pal,      0, 1, video, "Sinal de vídeo do menu. Se a imagem rolar", "ou perder a cor, troque." },
-		{ "Varredura progressiva", &_op.progressivo, 0, 1, sim, "Sim: imagem firme, 240p.", "Não: entrelaçada, para TV que não aceita 240p." },
-		{ "Região do jogo",       &_op.regiao,   0, 3, reg, "Região informada ao console ao iniciar o jogo.", "Automática: usa a do próprio jogo." },
-		{ "Modo de início",       &_op.direto,   0, 1, modo, "Midboot: reinicia o console já com o jogo.", "Direto: mais rápido, mas pode falhar em alguns." },
-		{ "Fastboot no jogo",     &_op.fastboot, 0, 1, sim, "Sim: vai direto ao jogo, sem a abertura da Sony.", sem_fastboot },
-		{ "Voltar ao menu (IGR)", &_op.igr,      0, 1, sim, "No jogo, segure L1+L2+R1+R2+Select+Start", "por meio segundo para sair. Salve o jogo antes." },
-		{ "Fastboot ao ligar",    &_op.boot_rapido, 0, 1, sim, "Sim: ao ligar, pula a abertura do PS1 e vai", "para o menu. Vale depois de salvar." },
-		{ "Animação de início",   &_op.logo,     0, 2, logo, "Tela com a capa antes do jogo.", "Longa: uns 3 s. Curta: 1 s. Não: tela vazia." },
-		{ "Efeitos sonoros",      &_op.som,      0, 2, som, "Sons do menu.", "Sem rolagem: cala só ao andar pela lista." },
-		{ "Vibração do controle", &_op.vibra,    0, 2, vib, "Vibra ao abrir e iniciar jogos.", "Só no início: apenas na animação de início." },
-		{ "Cor da seleção",       &_op.cor,      0, 5, _cores, "Cor da linha escolhida e das barras.", "" },
-		{ "Botão que confirma",   &_op.japones,  0, 1, confirma, "Botão que aceita; o outro volta.", "Nos jogos japoneses é comum ser a bola." },
-		{ "Papel de parede",      &_op.papel,    0, 1, sim, "Mostra o WALLPAPER.BMP da raiz do cartão", "(320x240, 24 bits) atrás do menu." },
-		{ "Ordem alfabética",     &_op.az,       0, 1, sim, "Sim: jogos de A a Z.", "Não: na ordem em que estão no cartão." },
-		{ "Protetor de tela",     &_op.protetor, 0, 1, sim, "Escurece a tela quando o menu fica parado,", "para não marcar a TV." },
-		{ "Tela: esquerda/direita",        &_op.x,      -20, 20, 0, "Move a imagem do menu para os lados,", "se ela estiver cortada na TV." },
-		{ "Tela: cima/baixo",     &_op.y,      -16, 16, 0, "Move a imagem do menu para cima ou para", "baixo, se ela estiver cortada na TV." },
-		{ "Link",                    0, 0, 0, 0, "Internet e conquistas do RetroAchievements,", "pelo ESP32 ligado ao cartão de memória." },
-		{ "Botões do menu",          0, 0, 0, 0, "O que cada botão faz na lista de jogos.", "" },
-		{ "Informações do sistema",  0, 0, 0, 0, "Versões do menu, do PSIO e do console.", "" },
-		{ "Diagnóstico do sistema",  0, 0, 0, 0, "Testes do cartucho, do cartão e do controle.", "" },
-		{ "Tela inicial do PS1",     0, 0, 0, 0, "Abre a tela do console, sem o PSIO, para copiar", "ou apagar saves do cartão de memória." },
+		{ N_("Idioma"),               &_op.idioma,   0, IDIOMAS - 1, _idiomas, N_("Idioma dos textos do menu."), "" },
+		{ N_("Sistema de vídeo"),     &_op.pal,      0, 1, video, N_("Sinal de vídeo do menu. Se a imagem rolar"), N_("ou perder a cor, troque.") },
+		{ N_("Varredura progressiva"), &_op.progressivo, 0, 1, sim, N_("Sim: imagem firme, 240p."), N_("Não: entrelaçada, para TV que não aceita 240p.") },
+		{ N_("Região do jogo"),       &_op.regiao,   0, 3, reg, N_("Região informada ao console ao iniciar o jogo."), N_("Automática: usa a do próprio jogo.") },
+		{ N_("Modo de início"),       &_op.direto,   0, 1, modo, N_("Midboot: reinicia o console já com o jogo."), N_("Direto: mais rápido, mas pode falhar em alguns.") },
+		{ N_("Fastboot no jogo"),     &_op.fastboot, 0, 1, sim, N_("Sim: vai direto ao jogo, sem a abertura da Sony."), sem_fastboot },
+		{ N_("Voltar ao menu (IGR)"), &_op.igr,      0, 1, sim, N_("No jogo, segure L1+L2+R1+R2+Select+Start"), N_("por meio segundo para sair. Salve o jogo antes.") },
+		{ N_("Fastboot ao ligar"),    &_op.boot_rapido, 0, 1, sim, N_("Sim: ao ligar, pula a abertura do PS1 e vai"), N_("para o menu. Vale depois de salvar.") },
+		{ N_("Animação de início"),   &_op.logo,     0, 2, logo, N_("Tela com a capa antes do jogo."), N_("Longa: uns 3 s. Curta: 1 s. Não: tela vazia.") },
+		{ N_("Efeitos sonoros"),      &_op.som,      0, 2, som, N_("Sons do menu."), N_("Sem rolagem: cala só ao andar pela lista.") },
+		{ N_("Vibração do controle"), &_op.vibra,    0, 2, vib, N_("Vibra ao abrir e iniciar jogos."), N_("Só no início: apenas na animação de início.") },
+		{ N_("Cor da seleção"),       &_op.cor,      0, 5, _cores, N_("Cor da linha escolhida e das barras."), "" },
+		{ N_("Botão que confirma"),   &_op.japones,  0, 1, confirma, N_("Botão que aceita; o outro volta."), N_("Nos jogos japoneses é comum ser a bola.") },
+		{ N_("Papel de parede"),      &_op.papel,    0, 1, sim, N_("Mostra o WALLPAPER.BMP da raiz do cartão"), N_("(320x240, 24 bits) atrás do menu.") },
+		{ N_("Ordem alfabética"),     &_op.az,       0, 1, sim, N_("Sim: jogos de A a Z."), N_("Não: na ordem em que estão no cartão.") },
+		{ N_("Protetor de tela"),     &_op.protetor, 0, 1, sim, N_("Escurece a tela quando o menu fica parado,"), N_("para não marcar a TV.") },
+		{ N_("Tela: esquerda/direita"),        &_op.x,      -20, 20, 0, N_("Move a imagem do menu para os lados,"), N_("se ela estiver cortada na TV.") },
+		{ N_("Tela: cima/baixo"),     &_op.y,      -16, 16, 0, N_("Move a imagem do menu para cima ou para"), N_("baixo, se ela estiver cortada na TV.") },
+		{ "Link",                    0, 0, 0, 0, N_("Internet e conquistas do RetroAchievements,"), N_("pelo ESP32 ligado ao cartão de memória.") },
+		{ N_("Botões do menu"),          0, 0, 0, 0, N_("O que cada botão faz na lista de jogos."), "" },
+		{ N_("Informações do sistema"),  0, 0, 0, 0, N_("Versões do menu, do PSIO e do console."), "" },
+		{ N_("Diagnóstico do sistema"),  0, 0, 0, 0, N_("Testes do cartucho, do cartão e do controle."), "" },
+		{ N_("Tela inicial do PS1"),     0, 0, 0, 0, N_("Abre a tela do console, sem o PSIO, para copiar"), N_("ou apagar saves do cartão de memória.") },
 	};
 	const int total = sizeof(op) / sizeof(op[0]);
 	const int linhas = LINHAS - 2; // as duas últimas dão lugar à explicação
@@ -2954,8 +3040,8 @@ static void tela_opcoes(void) {
 	char l[16];
 	__typeof__(_op) antes = _op;
 	static const char *const link_falta[2][2] = {
-		{ "Falta o cartão de memória com o PS1 Link", "(PSXMemCard ou parecido, em modo PS1)." },
-		{ "O cartão está certo, mas o ESP32 não responde.", "Confira a energia dele e o cabo até o cartão." },
+		{ N_("Falta o cartão de memória com o PS1 Link"), N_("(PSXMemCard ou parecido, em modo PS1).") },
+		{ N_("O cartão está certo, mas o ESP32 não responde."), N_("Confira a energia dele e o cabo até o cartão.") },
 	};
 	int link = ESP_ESPERANDO, link_espera = 0; // o ESP32 está lá? confere sem parar o menu
 
@@ -2987,6 +3073,8 @@ static void tela_opcoes(void) {
 				v += d;
 				*op[s].v = v > op[s].max ? op[s].min : v < op[s].min ? op[s].max : v;
 				som_ligar(_op.som);
+				if (op[s].v == &_op.idioma)
+					_idioma_escolhido = 1;
 				if (op[s].v == &_op.vibra && _op.vibra)
 					controle_vibrar(12);
 				if (op[s].v == &_op.pal || op[s].v == &_op.progressivo || op[s].v == &_op.x || op[s].v == &_op.y)
@@ -3010,7 +3098,7 @@ static void tela_opcoes(void) {
 				tela_info();
 			else if (s == total - 2)
 				tela_diagnostico();
-			else if (s == total - 1 && confirmar("Ir para a tela inicial do PS1?", "Para voltar ao menu, desligue e ligue."))
+			else if (s == total - 1 && confirmar(T("Ir para a tela inicial do PS1?"), T("Para voltar ao menu, desligue e ligue.")))
 				sair_para_bios();
 			continue;
 		}
@@ -3018,41 +3106,71 @@ static void tela_opcoes(void) {
 			break;
 
 		sprintf(l, "%d/%d", s + 1, total);
-		cabecalho("Opções", l);
+		cabecalho(T("Opções"), l);
 		if (s < topo)
 			topo = s;
 		if (s >= topo + linhas)
 			topo = s - linhas + 1;
 		barra_rolagem(306, topo, total, linhas);
 		janela(10, 171, 298, 31);
-		texto_em(17, 176, fora ? _op.direto ? "Só vale no modo de início Midboot." : "Sai do jogo pelo controle. Para usar, mude o" : s == total - 5 && link < ESP_ESPERANDO ? link_falta[link == ESP_CALADO][0] : op[s].a, CLARO);
-		texto_em(17, 189, fora ? _op.direto ? "No Direto o console não reinicia." : "Modo de início para Direto." : s == total - 5 && link < ESP_ESPERANDO ? link_falta[link == ESP_CALADO][1] : op[s].b, CLARO);
+		texto_em(17, 176, fora ? _op.direto ? T("Só vale no modo de início Midboot.") : T("Sai do jogo pelo controle. Para usar, mude o") : s == total - 5 && link < ESP_ESPERANDO ? T(link_falta[link == ESP_CALADO][0]) : T(op[s].a), CLARO);
+		texto_em(17, 189, fora ? _op.direto ? T("No Direto o console não reinicia.") : T("Modo de início para Direto.") : s == total - 5 && link < ESP_ESPERANDO ? T(link_falta[link == ESP_CALADO][1]) : T(op[s].b), CLARO);
 		for (int i = topo; i < topo + linhas && i < total; i++) {
 			int y = LISTA_Y + (i - topo) * PASSO;
 			if (i == s)
 				selecao(10, y, 290);
-			escrever(i == s ? NEGRITA : LISA, 17, y + 4, op[i].nome, i == s ? ESCURO : so_no_outro_modo(op[i].v) ? CINZA : CLARO);
+			escrever(i == s ? NEGRITA : LISA, 17, y + 4, T(op[i].nome), i == s ? ESCURO : so_no_outro_modo(op[i].v) ? CINZA : CLARO);
 			if (!op[i].v) {
-				texto_em(200, y + 4, i != total - 5 ? "..." : link >= 0 ? "Conectado" : link == ESP_ESPERANDO ? "Procurando..." : "Não encontrado", i == s ? ESCURO : CINZA);
+				texto_em(200, y + 4, i != total - 5 ? "..." : link >= 0 ? T("Conectado") : link == ESP_ESPERANDO ? T("Procurando...") : T("Não encontrado"), i == s ? ESCURO : CINZA);
 				continue;
 			}
 			if (so_no_outro_modo(op[i].v)) {
-				escrever(i == s ? NEGRITA : LISA, 200, y + 4, _op.direto ? "Só no Midboot" : "Só no Direto", i == s ? ESCURO : CINZA);
+				escrever(i == s ? NEGRITA : LISA, 200, y + 4, _op.direto ? T("Só no Midboot") : T("Só no Direto"), i == s ? ESCURO : CINZA);
 				continue;
 			}
 			sprintf(l, "%d", *op[i].v);
-			escrever(i == s ? NEGRITA : LISA, 200, y + 4, op[i].t ? op[i].t[*op[i].v] : l, i == s ? ESCURO : CINZA);
+			escrever(i == s ? NEGRITA : LISA, 200, y + 4, op[i].t ? T(op[i].t[*op[i].v]) : l, i == s ? ESCURO : CINZA);
 		}
-		rodape(fora || (s == total - 5 && link < 0) ? B_BOLA " Voltar" : op[s].v ? B_ESQ_DIR " Mudar   " B_BOLA " Voltar" : B_XIS " Abrir   " B_BOLA " Voltar");
+		rodape(fora || (s == total - 5 && link < 0) ? T(B_BOLA " Voltar") : op[s].v ? T(B_ESQ_DIR " Mudar   " B_BOLA " Voltar") : T(B_XIS " Abrir   " B_BOLA " Voltar"));
 		quadro();
 	}
 	som_tocar(SOM_VOLTAR);
-	if (_op.papel && !_papel_ok && !_tem_papel)
-		strcpy(_aviso, "Não há WALLPAPER.BMP no cartão");
+	if (_op.papel && !_papel_ok && !_tem_papel) {
+		_aviso_erro = 0;
+		strcpy(_aviso, T("Não há WALLPAPER.BMP no cartão"));
+	}
 	if (az != _op.az)
 		lista_arrumar();
 	if (memcmp(&antes, &_op, sizeof(_op)))
 		opcoes_salvar();
+}
+
+// Só enquanto nenhum idioma foi salvo. A tela não tem texto a traduzir: cada um se reconhece no nome.
+static void tela_idioma(void) {
+	static const uint8_t ordem[IDIOMAS] = { INGLES, ESPANHOL, PORTUGUES, JAPONES };
+	int s = 0;
+	for (;;) {
+		uint16_t b = botoes();
+		if (b & PAD_UP)
+			s = s ? s - 1 : IDIOMAS - 1;
+		if (b & PAD_DOWN)
+			s = s + 1 < IDIOMAS ? s + 1 : 0;
+		_op.idioma = ordem[s];
+		cabecalho(T("Idioma"), 0);
+		for (int i = 0; i < IDIOMAS; i++) {
+			int y = 74 + i * 22;
+			if (i == s)
+				selecao(70, y, 180);
+			escrever(i == s ? NEGRITA : LISA, 160 - largura_de(i == s ? NEGRITA : LISA, _idiomas[ordem[i]]) / 2, y + 4, _idiomas[ordem[i]], i == s ? ESCURO : CLARO);
+		}
+		rodape(T(B_CIMA_BAIXO " Escolher   " B_XIS " Confirmar"));
+		quadro();
+		if (b & (PAD_CROSS | PAD_START))
+			break;
+	}
+	som_tocar(SOM_ABRIR);
+	_idioma_escolhido = 1;
+	opcoes_salvar();
 }
 
 static void tela_busca(void) {
@@ -3086,8 +3204,8 @@ static void tela_busca(void) {
 		if (b & (PAD_START | PAD_CIRCLE))
 			break;
 
-		sprintf(l, _nv == 1 ? "%d encontrado" : "%d encontrados", _nv);
-		cabecalho("Busca", l);
+		sprintf(l, _nv == 1 ? T("%d encontrado") : T("%d encontrados"), _nv);
+		cabecalho(T("Busca"), l);
 		janela(10, 40, 300, 19);
 		sprintf(l, "%s%s", _busca, VSync(-1) >> 4 & 1 ? "_" : "");
 		escrever(NEGRITA, 17, 46, l, AMARELO);
@@ -3105,7 +3223,7 @@ static void tela_busca(void) {
 			nome_caber(l, _itens[_vis[i]].nome, 286, LISA);
 			texto_em(17, 134 + i * PASSO, l, CINZA);
 		}
-		rodape(B_XIS " Letra  " B_QUADRADO " Apagar  " B_TRIANGULO " Limpar  " B_START " Pronto");
+		rodape(T(B_XIS " Letra  " B_QUADRADO " Apagar  " B_TRIANGULO " Limpar  " B_START " Pronto"));
 		quadro();
 	}
 	som_tocar(SOM_VOLTAR);
@@ -3150,9 +3268,9 @@ static void tela_carregando(void) {
 			}
 		if (botoes() || (n > 8 && prontas == total && !fundo_ativo() && !_fundo_fez))
 			break;
-		sprintf(l, "Carregando capas: %d de %d", prontas, total);
+		sprintf(l, T("Carregando capas: %d de %d"), prontas, total);
 		barra_desenhar(20 + (total ? prontas * 80 / total : 80), l);
-		escrever(MIUDA, 160 - largura_de(MIUDA, "Aperte um botão para pular") / 2, 166, "Aperte um botão para pular", CINZA);
+		escrever(MIUDA, 160 - largura_de(MIUDA, T("Aperte um botão para pular")) / 2, 166, T("Aperte um botão para pular"), CINZA);
 		_fundo_pode = 1;
 		quadro();
 		_fundo_pode = 0;
@@ -3339,21 +3457,21 @@ static void tela_lista(void) {
 		}
 		int estreita = capas_na_lista() && _nv, w = estreita ? 196 : 290, x;
 		sprintf(l, "%d / %d", _nv ? _sel + 1 : 0, _nv);
-		x = cabecalho(_demo ? "Demo" : _na_raiz ? "Jogos" : "Pasta", _aviso[0] ? 0 : l) + 12;
+		x = cabecalho(_demo ? T("Demo") : _na_raiz ? T("Jogos") : T("Pasta"), _aviso[0] ? 0 : l) + 12;
 		link_vigiar();
 		int livre = link_desenhar(_aviso[0] ? 304 : 304 - largura_de(MIUDA, l) - 10);
 		if (_aviso[0]) {
 			static int mostrou;
-			int cabe = largura_de(LISA, _aviso) <= livre - 8 - x; // nome_caber é para nomes de arquivo: troca os acentos
+			int cabe = largura_de(LISA, _aviso) <= livre - 8 - x;
 			if (!cabe)
-				nome_caber(l, _aviso, livre - 8 - x, LISA);
+				rede_caber(l, _aviso, livre - 8 - x, LISA);
 			texto_em(x, 19, cabe ? _aviso : l, AMARELO);
-			if (++mostrou > 240 && strncmp(_aviso, "Erro", 4)) // 4 segundos, e a contagem de jogos volta; erro fica
+			if (++mostrou > 240 && !_aviso_erro) // 4 segundos, e a contagem de jogos volta; erro fica
 				_aviso[0] = 0;
 			if (!_aviso[0])
 				mostrou = 0;
 		} else if (_busca[0]) {
-			sprintf(l, "Busca: \"%s\"", _busca);
+			sprintf(l, T("Busca: %s"), _busca);
 			nome_caber(l, l, (livre < 240 ? livre - 8 : 232) - x, LISA);
 			texto_em(x, 19, l, AMARELO);
 		}
@@ -3361,11 +3479,11 @@ static void tela_lista(void) {
 		if (estreita)
 			previa_desenhar();
 		if (!_nv)
-			texto_meio(160, 112, _busca[0] ? "Nada encontrado" : "Nenhum jogo aqui", CINZA);
+			texto_meio(160, 112, _busca[0] ? T("Nada encontrado") : T("Nenhum jogo aqui"), CINZA);
 		lista_desenhar(w);
-		rodape(_busca[0] ? B_XIS " Abrir  " B_START " Jogar  " B_QUADRADO " Buscar  " B_BOLA " Limpar busca" :
-			_na_raiz ? B_XIS " Abrir   " B_START " Jogar   " B_QUADRADO " Buscar   " B_TRIANGULO " Opções" :
-			B_XIS " Abrir   " B_START " Jogar   " B_QUADRADO " Buscar   " B_BOLA " Voltar");
+		rodape(_busca[0] ? T(B_XIS " Abrir  " B_START " Jogar  " B_QUADRADO " Buscar  " B_BOLA " Limpar busca") :
+			_na_raiz ? T(B_XIS " Abrir   " B_START " Jogar   " B_QUADRADO " Buscar   " B_TRIANGULO " Opções") :
+			T(B_XIS " Abrir   " B_START " Jogar   " B_QUADRADO " Buscar   " B_BOLA " Voltar"));
 		_fundo_pode = 1;
 		quadro();
 		_fundo_pode = 0;
@@ -3386,7 +3504,7 @@ static void conferir(const char *parte) {
 	if (_demo)
 		return;
 	uint8_t id = cart_id();
-	sprintf(l, "  %s: ID %02X %s", parte, id, CART_ID_OK(id) ? "ok" : "falhou");
+	sprintf(l, "  %s: ID %02X %s", parte, id, CART_ID_OK(id) ? "ok" : T("falhou"));
 	etapa(l);
 	if (!CART_ID_OK(id))
 		_partes_ruins++;
@@ -3400,23 +3518,23 @@ int main(void) {
 	// A ordem é a do menu original: CD, 0x27, dados do setor 2, 0x88 e só então o
 	// id. Som, controle e medidores vêm depois do cartucho. A primeira tentativa
 	// quase não espera; se o cartucho não estiver pronto, a segunda dá o tempo todo.
-	etapa("1 Programa rodando");
+	etapa(T("1 Programa rodando"));
 	int achou = 0;
 	for (int vez = 0; vez < 3; vez++) {
 		// atende, mas sem os dados do menu: está voltando de um jogo (IGR)
 		int volta = vez && CART_ID_OK(_id);
 		if (vez)
-			etapa(volta ? "  Voltando do jogo" : "  Sem resposta, esperando mais");
+			etapa(volta ? T("  Voltando do jogo") : T("  Sem resposta, esperando mais"));
 		VSync(vez && !volta ? 170 : 20);
 
 		int cd = CdInit();
-		etapa(cd ? "2 CD ok" : "2 CD: erro");
+		etapa(cd ? "2 CD ok" : T("2 CD: erro"));
 
 		if (volta)
 			volta_do_jogo();
 		else
 			cart_modo_menu(1);
-		etapa("3 Modo menu ligado");
+		etapa(T("3 Modo menu ligado"));
 
 		int e = cart_info(&_info);
 		achou = !e && !strncasecmp(_info.fpga, "DTY", 3);
@@ -3430,23 +3548,23 @@ int main(void) {
 			}
 		} else {
 			const uint8_t *f = _info.bruto;
-			sprintf(l, "4 %s %02X%02X%02X%02X %02X%02X%02X%02X", e ? "Erro de leitura" : "Dados estranhos",
+			sprintf(l, "4 %s %02X%02X%02X%02X %02X%02X%02X%02X", e ? T("Erro de leitura") : T("Dados estranhos"),
 				f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7]);
 			etapa(l);
 		}
 
 		_id = cart_id();
-		sprintf(l, "5 ID do cartucho: %02X %s", _id, CART_ID_OK(_id) ? "ok" : "(esperado 0F ou 17)");
+		sprintf(l, T("5 ID do cartucho: %02X %s"), _id, CART_ID_OK(_id) ? "ok" : T("(esperado 0F ou 17)"));
 		etapa(l);
 		if (achou && CART_ID_OK(_id))
 			break;
 	}
 	if (!CART_ID_OK(_id)) {
 		uint8_t estado, id = cart_id_sem_irq(&estado);
-		sprintf(l, "  Sem IRQ: ID %02X estado %02X", id, estado);
+		sprintf(l, T("  Sem IRQ: ID %02X estado %02X"), id, estado);
 		etapa(l);
 		_id = cart_id();
-		sprintf(l, "  De novo: ID %02X", _id);
+		sprintf(l, T("  De novo: ID %02X"), _id);
 		etapa(l);
 	}
 
@@ -3455,8 +3573,8 @@ int main(void) {
 		for (;;) {
 			uint16_t b = botoes();
 			etapas_desenhar();
-			texto_em(17, 190, "O cartucho não respondeu. Tire uma foto desta tela.", AMARELO);
-			rodape(B_START " Demo   " B_QUADRADO " Seguir mesmo assim");
+			texto_em(17, 190, T("O cartucho não respondeu. Tire uma foto desta tela."), AMARELO);
+			rodape(T(B_START " Demo   " B_QUADRADO " Seguir mesmo assim"));
 			quadro();
 			if (b & PAD_START) {
 				_demo = 1;
@@ -3471,15 +3589,17 @@ int main(void) {
 	controle_ligar();
 	DrawSyncCallback(gpu_terminou);
 	gpu_identificar();
-	conferir("Som, controle e vídeo");
+	conferir(T("Som, controle e vídeo"));
 	if (!_demo && (_partes_ruins || !CART_ID_OK(_id))) // tempo para fotografar
 		for (int i = 0; i < 600; i++) {
 			etapas_desenhar();
-			rodape("Tire uma foto desta tela");
+			rodape(T("Tire uma foto desta tela"));
 			quadro();
 		}
 	som_ligar(_op.som);
 	video_ajustar();
+	if (!_idioma_escolhido)
+		tela_idioma();
 	fundo_preparar(tarefa_da_lista);
 	lista_raiz();
 	tela_carregando();

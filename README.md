@@ -2,11 +2,13 @@
 
 <h1 align="center">Psio Plus</h1>
 
-<p align="center">Menu novo e aberto para o PSIO, o cartucho que carrega jogos de PlayStation 1 pelo cartão SD.<br>Por <b>notth4tcold</b>, para a comunidade.</p>
+<p align="center">Menu novo e aberto para o PSIO, o cartucho que carrega jogos de PlayStation 1 pelo cartão SD.<br>Por <b>notth4tcold</b>, para a comunidade.<br>Em português, English, español e 日本語.</p>
+
+<p align="center"><a href="https://psio-plus.notth4tcold.com"><b>psio-plus.notth4tcold.com</b></a>: instale o menu e baixe as capas pelo navegador</p>
 
 <p align="center">
-<img alt="Menu 1.0.31" src="https://img.shields.io/badge/menu-1.0.31-78aaff">
-<img alt="Psio Plus Link 1.0.0" src="https://img.shields.io/badge/Link-1.0.0-5fd38a">
+<img alt="Menu 1.0.33" src="https://img.shields.io/badge/menu-1.0.33-78aaff">
+<img alt="Psio Plus Link 1.0.1" src="https://img.shields.io/badge/Link-1.0.1-5fd38a">
 <img alt="PSIO firmware 2.8" src="https://img.shields.io/badge/PSIO-firmware%202.8-9aa5b8">
 <img alt="Licença GPL 3" src="https://img.shields.io/badge/licen%C3%A7a-GPL%203-ffc24a">
 </p>
@@ -29,6 +31,19 @@
 </table>
 
 Os jogos e as capas destas fotos são inventados.
+
+## Em quatro idiomas
+
+<table>
+<tr>
+<td width="33%"><img src="site/img/en/opcoes.png" alt="Opções em inglês"><br>English</td>
+<td width="33%"><img src="site/img/es/opcoes.png" alt="Opções em espanhol"><br>Español</td>
+<td width="33%"><img src="site/img/ja/opcoes.png" alt="Opções em japonês"><br>日本語</td>
+</tr>
+</table>
+
+Na primeira vez, o menu pergunta o idioma; depois dá para trocar em Opções. O site segue o do navegador.
+Achou uma tradução ruim? Os textos ficam em [ferramentas/idiomas.txt](ferramentas/idiomas.txt) (menu) e [site/idiomas.txt](site/idiomas.txt) (site).
 
 > [!NOTE]
 > Não apaga nem grava firmware no PSIO. A única coisa que grava no cartucho são as opções, e só depois de você confirmar.
@@ -136,6 +151,25 @@ Abra `saida/teste.cue` no DuckStation. Sem cartucho, aperte Start para o modo de
 </details>
 
 <details>
+<summary><b>Pôr o site no ar</b></summary>
+
+Com o menu já gerado e o Docker instalado:
+
+    make            # monta o site e sobe o container
+    make status     # mostra se está de pé
+    make validate   # confere a configuração e a resposta
+    make logs
+    make down       # tira do ar
+
+Depois de mudar uma página ou o menu, rode `make` de novo. O container volta sozinho quando o computador liga, se o serviço do
+Docker estiver ativado (`systemctl enable docker`). A porta 8017
+atende em https, para o Cloudflare (Origin Rule para a 8017, modo SSL "Full"): ponha o
+seu endereço em `.env`, como `SITE_HOST=psio.exemplo.com`. Fora do `localhost`, o navegador só deixa
+gravar aparelhos e abrir o cartão em https.
+
+</details>
+
+<details>
 <summary><b>Pastas</b></summary>
 
 | Onde | O que é |
@@ -144,7 +178,7 @@ Abra `saida/teste.cue` no DuckStation. Sem cartucho, aperte Start para o modo de
 | `gerar.py` | compila e cria `saida/MENU.SYS` |
 | `capas.py` | prepara as capas do cartão; rode ao pôr jogos novos |
 | `site/` | as páginas: início, Psio Plus Link e cartão com capas; `esp32/instalar.py` monta em `saida/site/` |
-| `ferramentas/` | kit de compilação, letras e botões |
+| `ferramentas/` | kit de compilação, letras, botões e traduções do menu |
 | `simulador/` | emulador adaptado que faz o papel do PSIO |
 | `testes/` | conferência dos comandos enviados ao cartucho |
 | `docs/` | [histórico](docs/historico.md), [notas técnicas](docs/tecnico.md) e desenhos do visual |
@@ -172,7 +206,7 @@ com as versões antigas em `saida/versoes/`.
 Psio Plus é software livre, sob a [GPL 3](LICENSE): pode usar, mudar e distribuir, desde que o código da sua versão
 também seja aberto. Exceções:
 
-- `ferramentas/letras.txt` deriva da Liberation Sans e segue a [SIL OFL 1.1](ferramentas/letras-LICENSE.txt).
+- `ferramentas/letras.txt` deriva da Liberation Sans, e `letras-ja.txt`, da Noto Sans CJK JP; as duas seguem a [SIL OFL 1.1](ferramentas/letras-LICENSE.txt).
 - `simulador/psio_sim.inc` segue a GPL 2 ou posterior, a mesma do Mednafen.
 
 O menu usa as bibliotecas do [PSn00bSDK](https://github.com/Lameguy64/PSn00bSDK), que tem licença própria.

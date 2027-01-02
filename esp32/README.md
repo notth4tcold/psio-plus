@@ -21,6 +21,9 @@ mudança nossa, e o ESP32 leva a dele com o remendo daqui. Testado num PlayStati
 Baixa o PS1 Link e o esptool-js, aplica o remendo, compila e abre o site (`../site`) com tudo dentro: a página Psio Plus Link
 grava o ESP32 e o PSXMemCard Gen2. Precisa antes do `../gerar.py`. `--so-montar` só cria `saida/site/`, que pode ir para um site https.
 
+O servidor web e a atualização pela rede do PS1 Link ficam desligados: nenhum dos dois pede senha. Quem configura é o menu, e quem atualiza
+é a página, pelo cabo.
+
 Mudou o programa do ESP32? Suba o número em `versao.h`: é ele que a página compara com o da placa.
 
 ## Conquistas (RetroAchievements)

@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """Transforma a Liberation Sans em pontos e grava letras.txt (só é preciso ao trocar de letra ou tamanho).
 
+Com --ja, faz letras-ja.txt: as letras japonesas que idiomas.txt usa, da Noto Sans CJK JP (mesma licença).
+
 Precisa do ImageMagick e da fonte, de licença livre (SIL OFL 1.1). Cada linha de letras.txt é
 "fonte código avanço pontos": um algarismo por ponto, de 0 (nada) a f (cheio), e "/" entre linhas.
 """
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 TTF = "/usr/share/fonts/liberation/LiberationSans-%s.ttf"
 FONTES = [("LISA", "Regular", 11), ("NEGRITA", "Bold", 11), ("GRANDE", "Bold", 19)]
-LETRAS = "".join(map(chr, range(33, 127))) + "áàâãéêíóôõúüçñÁÀÂÃÉÊÍÓÔÕÚÜÇÑ"
+LETRAS = "".join(map(chr, range(33, 127))) + "áàâãéêíóôõúüçñÁÀÂÃÉÊÍÓÔÕÚÜÇÑ¿"
+JA = "/usr/share/fonts/noto-cjk/NotoSansCJK-%s.ttc"  # a primeira do arquivo é a japonesa
+JA_TAMANHOS = [(12, "Medium", 11), (18, "Bold", 16)]  # lado, peso e linha de base
 
 
 def label(ttf, tam, t):
@@ -32,7 +37,23 @@ def glifo(a):
     return nome, c, round(largos / 40), linhas
 
 
-if __name__ == "__main__":
+def japonesa(a):
+    lado, peso, base, c = a
+    p = subprocess.run(["magick", "-size", f"{lado}x{lado}", "xc:black", "-fill", "white", "-font", JA % peso, "-pointsize", str(lado),
+                        "-annotate", f"+0+{base}", c, "-depth", "8", "gray:-"], stdout=subprocess.PIPE, check=True).stdout
+    return f"{lado} {c} " + "/".join("".join("%x" % min(15, (v + 8) // 17) for v in p[y * lado:(y + 1) * lado]) for y in range(lado))
+
+
+if __name__ == "__main__" and "--ja" in sys.argv:
+    import idiomas
+    fontes = [AQUI.parent / "src" / f for f in ("main.c", "controle.c")]
+    textos = idiomas.ler()
+    letras, grandes = idiomas.japonesas(textos, idiomas.conferir(textos, fontes))
+    with ThreadPoolExecutor() as e:
+        g = list(e.map(japonesa, [(*t, c) for t in JA_TAMANHOS for c in (letras if t[0] == 12 else letras[len(idiomas.ESTREITAS):grandes])]))
+    (AQUI / "letras-ja.txt").write_text("\n".join(g) + "\n")
+    print(len(letras), "letras japonesas,", grandes, "grandes")
+elif __name__ == "__main__":
     s = ""
     for nome, estilo, tam in FONTES:
         with ThreadPoolExecutor() as e:

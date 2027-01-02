@@ -211,23 +211,23 @@ function desenhar(j) {
     tela.getContext('2d').putImageData(new ImageData(ver.p, ver.w, ver.h), 0, 0);
   }
   tela.setAttribute('role', 'img');
-  tela.setAttribute('aria-label', ver ? 'Capa' : 'Sem capa');
+  tela.setAttribute('aria-label', ver ? T('Capa') : T('Sem capa'));
   nome.textContent = j.nome;
-  pe.textContent = [j.codigo || 'Sem código', regiao(j.codigo), j.nova ? 'capa nova, falta salvar' : ver ? '' : 'sem capa'].filter(Boolean).join(' · ');
-  const avisos = j.notas.map(n => Object.assign(document.createElement('small'), { className: 'nota', textContent: n }));
-  const botao = (texto, fazer) => Object.assign(document.createElement('button'), { type: 'button', className: 'segundo', textContent: texto, onclick: fazer });
+  pe.textContent = [j.codigo || T('Sem código'), T(regiao(j.codigo)), j.nova ? T('capa nova, falta salvar') : ver ? '' : T('sem capa')].filter(Boolean).join(' · ');
+  const avisos = j.notas.map(n => Object.assign(document.createElement('small'), { className: 'nota', textContent: T(n) }));
+  const botao = (texto, fazer) => Object.assign(document.createElement('button'), { type: 'button', className: 'segundo', textContent: T(texto), onclick: fazer });
   acoes.className = 'acoes';
   if (j.codigo) acoes.append(botao('Baixar', () => ocupado(async () => {
-    diz('Baixando a capa de ' + j.nome + '...');
+    diz(T('Baixando a capa de {0}...', j.nome));
     const r = await baixar(j);
-    diz(r === 'ok' ? 'Capa baixada. Falta salvar no cartão.' : r === 'falta' ? 'Não há capa para ' + j.codigo + ' na coleção. Escolha uma imagem sua.' : 'Não consegui baixar. Veja a internet e tente de novo.', r === 'ok' ? '' : 'ruim');
+    diz(r === 'ok' ? T('Capa baixada. Falta salvar no cartão.') : r === 'falta' ? T('Não há capa para {0} na coleção. Escolha uma imagem sua.', j.codigo) : T('Não consegui baixar. Veja a internet e tente de novo.'), r === 'ok' ? '' : 'ruim');
   })));
   acoes.append(botao('Escolher', () => {
     const e = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
     e.onchange = () => e.files[0] && usar(j, e.files[0]);
     e.click();
   }));
-  const extra = j.discos ? [Object.assign(document.createElement('small'), { className: 'nota', textContent: j.lista ? 'Lista de discos pronta, falta salvar.' : j.discos.length + ' discos, sem a lista que permite trocar.' })] : [];
+  const extra = j.discos ? [Object.assign(document.createElement('small'), { className: 'nota', textContent: j.lista ? T('Lista de discos pronta, falta salvar.') : T('{0} discos, sem a lista que permite trocar.', j.discos.length) })] : [];
   if (j.discos && !j.lista) extra.push(botao('Criar lista de discos', () => { j.lista = true; desenhar(j); contar(); }));
   li.className = j.nova || j.lista ? 'novo' : '';
   li.replaceChildren(tela, nome, pe, ...avisos, ...extra, acoes);
@@ -247,15 +247,15 @@ function contar() {
   const faltam = jogos.filter(j => !j.pontos && !j.nova).length;
   $('baixar').disabled = trabalhando || !jogos.some(j => !j.pontos && !j.nova && j.codigo);
   $('salvar').disabled = trabalhando || !jogos.length;
-  return jogos.length + (jogos.length === 1 ? ' jogo' : ' jogos') + (faltam ? ', ' + faltam + ' sem capa.' : ', todos com capa.');
+  return T('Jogos: {0}.', jogos.length) + ' ' + (faltam ? T('Sem capa: {0}.', faltam) : T('Todos com capa.'));
 }
 
 async function usar(j, arquivo) {
   if (trabalhando) return;
-  try { j.nova = await converter(arquivo); } catch { return diz('Não consegui abrir essa imagem. Use PNG, JPG ou WebP.', 'ruim'); }
+  try { j.nova = await converter(arquivo); } catch { return diz(T('Não consegui abrir essa imagem. Use PNG, JPG ou WebP.'), 'ruim'); }
   desenhar(j);
   contar();
-  diz('Capa de ' + j.nome + ' trocada. Falta salvar no cartão.');
+  diz(T('Capa de {0} trocada. Falta salvar no cartão.', j.nome));
 }
 
 async function baixar(j) {
@@ -275,9 +275,9 @@ async function ocupado(fazer) {
   for (const b of document.querySelectorAll('button')) b.disabled = true;
   try { await fazer(); } catch (e) {
     console.error(e);
-    diz(e && e.name === 'NotAllowedError' ? 'O navegador não deixou gravar no cartão. Clique de novo e permita.'
-      : e && e.name === 'QuotaExceededError' ? 'Falta espaço no cartão.'
-      : 'Algo deu errado. Veja se o cartão continua ligado e se não está protegido contra gravação, e abra-o de novo.', 'ruim');
+    diz(e && e.name === 'NotAllowedError' ? T('O navegador não deixou gravar no cartão. Clique de novo e permita.')
+      : e && e.name === 'QuotaExceededError' ? T('Falta espaço no cartão.')
+      : T('Algo deu errado. Veja se o cartão continua ligado e se não está protegido contra gravação, e abra-o de novo.'), 'ruim');
   } finally {
     trabalhando = false;
     $('barra').hidden = true;
@@ -319,48 +319,48 @@ async function menu_ver() {
   const a = await achar(raiz, 'MENU.SYS'), capas = (await listar(raiz)).find(e => e.kind === 'directory' && e.name.toUpperCase() === 'CAPAS');
   const f = await a.getFile(), v = f.size < 8 << 20 ? menu_versao(await bytes(f)) : ''; // o original tem 83 MB
   $('menu-voltar').hidden = !(capas && v && await achar(capas, ANTIGO));
-  $('menu-estado').textContent = !v ? 'O cartão está com outro menu. O Psio Plus ' + versoes.menu + ' entra no lugar dele, e o antigo fica guardado no cartão.'
-    : v === versoes.menu ? 'O cartão já está com o Psio Plus ' + v + ', a versão desta página.'
-    : 'O cartão está com o Psio Plus ' + v + '. Esta página tem o ' + versoes.menu + '.';
-  $('menu-instalar').textContent = !v ? 'Instalar o Psio Plus ' + versoes.menu : v === versoes.menu ? 'Instalar de novo' : 'Trocar pelo ' + versoes.menu;
+  $('menu-estado').textContent = !v ? T('O cartão está com outro menu. O Psio Plus {0} entra no lugar dele, e o antigo fica guardado no cartão.', versoes.menu)
+    : v === versoes.menu ? T('O cartão já está com o Psio Plus {0}, a versão desta página.', v)
+    : T('O cartão está com o Psio Plus {0}. Esta página tem o {1}.', v, versoes.menu);
+  $('menu-instalar').textContent = !v ? T('Instalar o Psio Plus {0}', versoes.menu) : v === versoes.menu ? T('Instalar de novo') : T('Trocar pelo {0}', versoes.menu);
   return { a, f, v, capas };
 }
 
 $('menu-instalar').onclick = () => ocupado(async () => {
   const { a, f, v, capas } = await menu_ver(), licenca = await bytes(f, 0, 16 * SETOR);
-  if (!licenca_boa(licenca)) return dizer('diz-menu', 'O MENU.SYS deste cartão não parece um menu do PSIO. Nada foi mudado.', 'ruim');
-  dizer('diz-menu', 'Baixando o menu...');
+  if (!licenca_boa(licenca)) return dizer('diz-menu', T('O MENU.SYS deste cartão não parece um menu do PSIO. Nada foi mudado.'), 'ruim');
+  dizer('diz-menu', T('Baixando o menu...'));
   let novo;
   try {
     const r = await fetch('menu.bin', { cache: 'no-cache' });
     novo = new Uint8Array(await r.arrayBuffer());
     if (!r.ok || !novo.length || novo.length % SETOR) throw 0;
-  } catch { return dizer('diz-menu', 'Não consegui baixar o menu. Nada foi mudado.', 'ruim'); }
+  } catch { return dizer('diz-menu', T('Não consegui baixar o menu. Nada foi mudado.'), 'ruim'); }
   const tudo = new Uint8Array(licenca.length + novo.length);
   tudo.set(licenca);
   tudo.set(novo, licenca.length);
-  if (menu_versao(tudo) !== versoes.menu) return dizer('diz-menu', 'O menu baixado não é o esperado. Nada foi mudado.', 'ruim');
+  if (menu_versao(tudo) !== versoes.menu) return dizer('diz-menu', T('O menu baixado não é o esperado. Nada foi mudado.'), 'ruim');
   if (!v) {
-    dizer('diz-menu', 'Guardando o menu antigo. Pode demorar um pouco...');
+    dizer('diz-menu', T('Guardando o menu antigo. Pode demorar um pouco...'));
     const pasta = capas || await raiz.getDirectoryHandle('CAPAS', { create: true }), velho = await achar(pasta, ANTIGO);
     await gravar(pasta, velho ? velho.name : ANTIGO, f);
     if ((await (await achar(pasta, ANTIGO)).getFile()).size !== f.size) throw new Error('cópia');
   }
-  dizer('diz-menu', 'Gravando o menu...');
+  dizer('diz-menu', T('Gravando o menu...'));
   await gravar(raiz, a.name, tudo);
   const lido = await bytes(await (await achar(raiz, 'MENU.SYS')).getFile());
-  if (lido.length !== tudo.length || !lido.every((b, i) => b === tudo[i])) return dizer('diz-menu', 'O menu gravado não confere. Instale de novo antes de usar o cartão.', 'ruim');
+  if (lido.length !== tudo.length || !lido.every((b, i) => b === tudo[i])) return dizer('diz-menu', T('O menu gravado não confere. Instale de novo antes de usar o cartão.'), 'ruim');
   await menu_ver();
-  dizer('diz-menu', 'Pronto: Psio Plus ' + versoes.menu + ' no cartão. Ejete antes de tirar.', 'bom');
+  dizer('diz-menu', T('Pronto: Psio Plus {0} no cartão. Ejete antes de tirar.', versoes.menu), 'bom');
 });
 
 $('menu-voltar').onclick = () => ocupado(async () => {
   const { a, capas } = await menu_ver(), velho = await (await achar(capas, ANTIGO)).getFile();
-  if (!licenca_boa(await bytes(velho, 0, 16 * SETOR))) return dizer('diz-menu', 'O menu guardado não está inteiro. Nada foi mudado.', 'ruim');
-  dizer('diz-menu', 'Devolvendo o menu antigo. Pode demorar um pouco...');
+  if (!licenca_boa(await bytes(velho, 0, 16 * SETOR))) return dizer('diz-menu', T('O menu guardado não está inteiro. Nada foi mudado.'), 'ruim');
+  dizer('diz-menu', T('Devolvendo o menu antigo. Pode demorar um pouco...'));
   await gravar(raiz, a.name, velho);
   await menu_ver();
-  dizer('diz-menu', 'Pronto: o menu antigo voltou. Ejete antes de tirar.', 'bom');
+  dizer('diz-menu', T('Pronto: o menu antigo voltou. Ejete antes de tirar.'), 'bom');
 });
 
 /* Botões */
@@ -368,39 +368,39 @@ $('menu-voltar').onclick = () => ocupado(async () => {
 $('abrir').onclick = () => ocupado(async () => {
   let pasta;
   try { pasta = await showDirectoryPicker({ id: 'psio', mode: 'readwrite' }); } catch {
-    return dizer('diz-abrir', 'Nenhum cartão aberto.' + ($('linux').hidden ? '' : ' Se o Chrome recusou a pasta ("contains system files"), veja a explicação abaixo.'), 'ruim');
+    return dizer('diz-abrir', T('Nenhum cartão aberto.') + ($('linux').hidden ? '' : ' ' + T('Se o Chrome recusou a pasta ("contains system files"), veja a explicação abaixo.')), 'ruim');
   }
-  if (!await achar(pasta, 'MENU.SYS')) return dizer('diz-abrir', 'Não achei o MENU.SYS aí. Escolha o cartão inteiro, não uma pasta de dentro dele. Num cartão novo, copie antes o MENU.SYS do seu PSIO.', 'ruim');
+  if (!await achar(pasta, 'MENU.SYS')) return dizer('diz-abrir', T('Não achei o MENU.SYS aí. Escolha o cartão inteiro, não uma pasta de dentro dele. Num cartão novo, copie antes o MENU.SYS do seu PSIO.'), 'ruim');
   raiz = pasta;
-  dizer('diz-abrir', 'Lendo os jogos...');
+  dizer('diz-abrir', T('Lendo os jogos...'));
   versoes = await (await fetch('versoes.json', { cache: 'no-cache' })).json();
   const pastas = (await listar(raiz)).filter(e => e.kind === 'directory' && !oculto(e.name)), achados = [];
   $('aberto').hidden = false;
   await menu_ver();
   await cada(pastas, 4, async p => {
     try { const j = await examinar(p); if (j) achados.push(j); } catch { /* pasta que não abre */ }
-    dizer('diz-abrir', 'Lendo os jogos... ' + achados.length);
+    dizer('diz-abrir', T('Lendo os jogos...') + ' ' + achados.length);
   });
   jogos = achados.sort((a, b) => compara(a.nome, b.nome));
   jogos.todas = pastas.map(p => p.name);
   jogos.forEach(desenhar);
   $('jogos').replaceChildren(...jogos.map(j => j.li));
   filtrar();
-  dizer('diz-abrir', 'Cartão aberto.', 'bom');
+  dizer('diz-abrir', T('Cartão aberto.'), 'bom');
   diz(contar());
 });
 
 $('baixar').onclick = () => ocupado(async () => {
   const lista = jogos.filter(j => !j.pontos && !j.nova && j.codigo), conta = { ok: 0, falta: 0, erro: 0 };
-  diz('Baixando ' + lista.length + (lista.length === 1 ? ' capa...' : ' capas...'));
+  diz(T('Baixando capas: {0}...', lista.length));
   await cada(lista, 4, async j => { conta[await baixar(j)]++; });
   filtrar();
-  diz(conta.ok + (conta.ok === 1 ? ' capa baixada.' : ' capas baixadas.') + (conta.falta ? ' ' + conta.falta + ' sem capa na coleção: escolha uma imagem sua.' : '') +
-    (conta.erro ? ' ' + conta.erro + ' não baixaram: tente de novo.' : '') + (conta.ok ? ' Falta salvar no cartão.' : ''), conta.erro ? 'ruim' : '');
+  diz([T('Capas baixadas: {0}.', conta.ok), conta.falta && T('Sem capa na coleção: {0}. Para essas, escolha uma imagem sua.', conta.falta),
+    conta.erro && T('Não baixaram: {0}. Tente de novo.', conta.erro), conta.ok && T('Falta salvar no cartão.')].filter(Boolean).join(' '), conta.erro ? 'ruim' : '');
 });
 
 $('salvar').onclick = () => ocupado(async () => {
-  diz('Salvando... não tire o cartão.');
+  diz(T('Salvando... não tire o cartão.'));
   for (const j of jogos) {
     if (j.nova) {
       const nome = j.capa ? j.capa.name : 'cover.bmp';
@@ -416,9 +416,10 @@ $('salvar').onclick = () => ocupado(async () => {
     }
     desenhar(j);
   }
-  const n = await pacote(andamento);
+  await pacote(andamento);
+  const n = jogos.filter(j => j.pontos).length; // conta também as que o menu lê da pasta do jogo
   filtrar();
-  diz('Pronto: ' + n + (n === 1 ? ' capa' : ' capas') + ' no cartão. Ejete antes de tirar.', 'bom');
+  diz(T('Pronto. Capas no cartão: {0}. Ejete antes de tirar.', n), 'bom');
 });
 
 $('busca').oninput = $('filtro').onchange = filtrar;

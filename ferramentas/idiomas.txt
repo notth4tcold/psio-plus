@@ -1,0 +1,1513 @@
+# Textos do menu: português (a chave, igual à do código), inglês, espanhol e japonês.
+# {XIS}, {BOLA} e outros são os desenhos dos botões. Depois de mexer no japonês: rasterizar.py --ja
+
+Azul
+Blue
+Azul
+青
+
+Vermelho
+Red
+Rojo
+赤
+
+Verde
+Green
+Verde
+緑
+
+Amarelo
+Yellow
+Amarillo
+黄
+
+Âmbar
+Amber
+Ámbar
+オレンジ
+
+Branco
+White
+Blanco
+白
+
+América
+America
+América
+アメリカ
+
+Europa
+Europe
+Europa
+ヨーロッパ
+
+Japão
+Japan
+Japón
+日本
+
+Brasil
+Brazil
+Brasil
+ブラジル
+
+Mundial
+World
+Mundial
+ワールド
+
+Ásia
+Asia
+Asia
+アジア
+
+WALLPAPER.BMP: use 320x240, 24 bits
+WALLPAPER.BMP: use 320x240, 24-bit
+WALLPAPER.BMP: usa 320x240, 24 bits
+WALLPAPER.BMP: 320x240 24bitのみ
+
+Jogo de exemplo %d
+Sample game %d
+Juego de ejemplo %d
+サンプルゲーム %d
+
+O PSIO não deu a lista
+The PSIO sent no list
+El PSIO no dio la lista
+PSIOから一覧が届きません
+
+Tire uma foto desta tela.
+Please take a photo of this screen.
+Haz una foto de esta pantalla.
+この画面を写真に撮ってください。
+
+Depois da foto, aperte X para reiniciar.
+After the photo, press X to restart.
+Después de la foto, pulsa X para reiniciar.
+撮影後、Xボタンで再起動します。
+
+{XIS} Reiniciar   {BOLA} Fechar
+{XIS} Restart   {BOLA} Close
+{XIS} Reiniciar   {BOLA} Cerrar
+{XIS} 再起動   {BOLA} 閉じる
+
+O cartucho não reiniciou o console
+The cartridge did not restart the console
+El cartucho no reinició la consola
+本体を再起動できませんでした
+
+Erro %d ao ler a lista
+Error %d reading the list
+Error %d al leer la lista
+一覧の読み込みエラー %d
+
+A lista foi relida
+List reloaded
+Lista actualizada
+一覧を更新しました
+
+Sem capa
+No cover
+Sin carátula
+画像なし
+
+%d discos
+%d discs
+%d discos
+ディスク%d枚
+
+%d disco
+%d disc
+%d disco
+ディスク%d枚
+
+Preparando as conquistas...
+Preparing achievements...
+Preparando los logros...
+実績を準備しています...
+
+Sem o ESP32: jogo sem conquistas.
+No ESP32: playing without achievements.
+Sin el ESP32: juego sin logros.
+ESP32なし: 実績なしで始めます。
+
+Atualize o ESP32: jogo sem conquistas.
+Update the ESP32: playing without achievements.
+Actualiza el ESP32: juego sin logros.
+ESP32が古い版です。実績なしで始めます。
+
+Sem Wi-Fi: jogo sem conquistas.
+No Wi-Fi: playing without achievements.
+Sin Wi-Fi: juego sin logros.
+Wi-Fiなし: 実績なしで始めます。
+
+Não deu: jogo sem conquistas.
+It failed: playing without achievements.
+No se pudo: juego sin logros.
+準備に失敗。実績なしで始めます。
+
+Cartão SD retirado
+SD card removed
+Tarjeta SD retirada
+SDカードが抜かれました
+
+Coloque o mesmo cartão de volta.
+Put the same card back in.
+Vuelve a poner la misma tarjeta.
+同じカードを入れ直してください。
+
+Iniciando...
+Starting...
+Iniciando...
+起動中...
+
+Região
+Region
+Región
+地域
+
+Trilha CU2
+CU2 track
+Pista CU2
+CU2
+
+Discos
+Discs
+Discos
+ディスク
+
+Desconhecida
+Unknown
+Desconocida
+不明
+
+Sim
+Yes
+Sí
+はい
+
+Não
+No
+No
+いいえ
+
+Abertura
+Intro
+Intro
+起動画面
+
+Só a do menu
+Menu only
+Solo la del menú
+メニューのみ
+
+Em console PAL, precisa de patch
+On PAL consoles, this needs a patch
+En consolas PAL necesita un parche
+PAL本体ではパッチが必要です
+
+Começar pelo disco
+Start from disc
+Empezar por el disco
+開始するディスク
+
+Não dá para iniciar: erro %d
+Cannot start: error %d
+No se puede iniciar: error %d
+起動できません: エラー %d
+
+{BOLA} Voltar
+{BOLA} Back
+{BOLA} Volver
+{BOLA} 戻る
+
+{ESQ_DIR} Trocar
+{ESQ_DIR} Change
+{ESQ_DIR} Cambiar
+{ESQ_DIR} 変更
+
+{XIS} Iniciar demo   {BOLA} Voltar
+{XIS} Start demo   {BOLA} Back
+{XIS} Iniciar demo   {BOLA} Volver
+{XIS} デモを起動   {BOLA} 戻る
+
+{XIS} Iniciar   {BOLA} Voltar
+{XIS} Start   {BOLA} Back
+{XIS} Iniciar   {BOLA} Volver
+{XIS} 起動   {BOLA} 戻る
+
+Carregando...
+Loading...
+Cargando...
+読み込み中...
+
+Erro %d ao abrir a pasta
+Error %d opening the folder
+Error %d al abrir la carpeta
+フォルダのエラー %d
+
+Pasta sem jogos
+No games in this folder
+Carpeta sin juegos
+ゲームがありません
+
+DESCONHECIDA
+UNKNOWN
+DESCONOCIDA
+不明
+
+Sistema
+System
+Sistema
+システム
+
+Versão do menu
+Menu version
+Versión del menú
+メニューの版
+
+%d de %d
+%d of %d
+%d de %d
+%d / %d
+
+Pastas
+Folders
+Carpetas
+フォルダ数
+
+Cód. de diagnóstico
+Diagnostic code
+Cód. de diagnóstico
+診断コード
+
+Serial do PSIO
+PSIO serial
+Serie del PSIO
+PSIO製造番号
+
+BIOS do PSX
+PSX BIOS
+BIOS de la PSX
+本体BIOS
+
+Sist. de arquivos
+File system
+Sist. de archivos
+ファイル形式
+
+Usuário
+User
+Usuario
+ユーザー
+
+Diagnóstico
+Diagnostics
+Diagnóstico
+診断
+
+Memória livre
+Free memory
+Memoria libre
+空きメモリ
+
+%dx%d %s %s
+%dx%d %s %s
+%dx%d %s %s
+%dx%d %s %s
+
+progressiva
+progressive
+progresivo
+プログレッシブ
+
+entrelaçada
+interlaced
+entrelazado
+インターレース
+
+Resolução
+Resolution
+Resolución
+解像度
+
+Controle
+Controller
+Mando
+コントローラ
+
+Vibração
+Vibration
+Vibración
+振動
+
+Carga da CPU
+CPU load
+Carga de la CPU
+CPU負荷
+
+Carga da GPU
+GPU load
+Carga de la GPU
+GPU負荷
+
+Quadros perdidos
+Dropped frames
+Cuadros perdidos
+コマ落ち
+
+lista %d.%d s, capa %d.%d s
+list %d.%d s, cover %d.%d s
+lista %d.%d s, carátula %d.%d s
+一覧%d.%d秒 画像%d.%d秒
+
+Tempo ao ligar
+Startup time
+Tiempo al encender
+起動時間
+
+%d, %d ms cada
+%d, %d ms each
+%d, %d ms cada una
+%d枚、各%d ms
+
+Capas das pastas
+Covers from folders
+Carátulas sueltas
+個別の画像
+
+comandos %d%%, leituras %d%%
+commands %d%%, reads %d%%
+comandos %d%%, lecturas %d%%
+命令%d%% 読込%d%%
+
+Uso do cartucho
+Cartridge use
+Uso del cartucho
+PSIO使用率
+
+Último jogo aberto
+Last game opened
+Último juego
+前回のゲーム
+
+{QUADRADO} Testar vibração   {BOLA} Voltar
+{QUADRADO} Test vibration   {BOLA} Back
+{QUADRADO} Probar vibración   {BOLA} Volver
+{QUADRADO} 振動テスト   {BOLA} 戻る
+
+{XIS} Sim   {BOLA} Não
+{XIS} Yes   {BOLA} No
+{XIS} Sí   {BOLA} No
+{XIS} はい   {BOLA} いいえ
+
+As opções valem só até desligar
+Options last only until power off
+Las opciones valen hasta apagar
+設定は電源を切るまで有効
+
+Salvar as mudanças no PSIO?
+Save the changes to the PSIO?
+¿Guardar los cambios en el PSIO?
+変更をPSIOに保存しますか?
+
+Não desligue durante a gravação.
+Do not turn off while saving.
+No apagues mientras se guarda.
+保存中は電源を切らないでください
+
+Salvando...
+Saving...
+Guardando...
+保存中...
+
+Erro: as opções não foram salvas
+Error: options not saved
+Error: opciones no guardadas
+エラー: 保存できませんでした
+
+Opções salvas no PSIO
+Options saved to the PSIO
+Opciones guardadas en el PSIO
+設定をPSIOに保存しました
+
+{L1}{R1}  Minúsculas, maiúsculas e sinais
+{L1}{R1}  Lowercase, uppercase and symbols
+{L1}{R1}  Minúsculas, mayúsculas y signos
+{L1}{R1}  小文字・大文字・記号
+
+{SELECT}  Mostrar a senha
+{SELECT}  Show the password
+{SELECT}  Mostrar la contraseña
+{SELECT}  パスワードを表示
+
+{SELECT}  Esconder a senha
+{SELECT}  Hide the password
+{SELECT}  Ocultar la contraseña
+{SELECT}  パスワードを隠す
+
+{XIS} Letra  {QUADRADO} Apagar  {BOLA} Voltar  {START} 
+{XIS} Key  {QUADRADO} Delete  {BOLA} Back  {START} 
+{XIS} Letra  {QUADRADO} Borrar  {BOLA} Volver  {START} 
+{XIS} 入力  {QUADRADO} 削除  {BOLA} 戻る  {START} 
+
+Nenhuma rede configurada
+No network set up
+Ninguna red configurada
+ネットワーク未設定
+
+Conectando...
+Connecting...
+Conectando...
+接続中...
+
+Conectado
+Connected
+Conectado
+接続済み
+
+Senha errada
+Wrong password
+Clave incorrecta
+パスワード違い
+
+Rede não encontrada
+Network not found
+Red no encontrada
+見つかりません
+
+Não deu para conectar
+Could not connect
+No se pudo conectar
+接続できません
+
+Senha do Wi-Fi
+Wi-Fi password
+Clave del Wi-Fi
+パスワード
+
+A senha fica guardada no ESP32, não no PSIO.
+The password stays in the ESP32, not the PSIO.
+La clave queda en el ESP32, no en el PSIO.
+パスワードはESP32だけに保存します。
+
+Conectar
+Connect
+Conectar
+接続
+
+%d rede
+%d network
+%d red
+%d件
+
+%d redes
+%d networks
+%d redes
+%d件
+
+Cartão de memória com Wi-Fi não encontrado
+No memory card with Wi-Fi was found
+No se encontró la tarjeta de memoria con Wi-Fi
+Wi-Fi対応メモリーカードがありません
+
+O ESP32 não respondeu
+The ESP32 did not answer
+El ESP32 no respondió
+ESP32の応答がありません
+
+Precisa de um PSXMemCard Gen2 ou parecido,
+You need a PSXMemCard Gen2 or similar,
+Hace falta un PSXMemCard Gen2 o similar,
+PS1 Linkを入れ、PS1モードにした
+
+com a firmware do PS1 Link e em modo PS1.
+with the PS1 Link firmware and in PS1 mode.
+con el firmware de PS1 Link y en modo PS1.
+PSXMemCard Gen2などが必要です。
+
+Pode ficar na entrada 1 ou na 2.
+It can go in slot 1 or slot 2.
+Puede ir en la ranura 1 o en la 2.
+差込口は1でも2でも使えます。
+
+O resto do menu funciona sem ele.
+The rest of the menu works without it.
+El resto del menú funciona sin él.
+なくても他の機能は使えます。
+
+O cartão está certo, mas falta o ESP32.
+The card is fine, but the ESP32 is missing.
+La tarjeta está bien, pero falta el ESP32.
+カードは正常ですが、ESP32がありません。
+
+Confira se ele está ligado na energia e se
+Check that it has power and that the cable
+Comprueba que tenga corriente y que el cable
+ESP32の電源と、カードにつなぐ
+
+o cabo até o cartão passa dados.
+to the card carries data.
+hasta la tarjeta transmita datos.
+データ用ケーブルを確認してください。
+
+{XIS} Tentar de novo   {BOLA} Voltar
+{XIS} Try again   {BOLA} Back
+{XIS} Reintentar   {BOLA} Volver
+{XIS} もう一度   {BOLA} 戻る
+
+Enviando ao ESP32...
+Sending to the ESP32...
+Enviando al ESP32...
+ESP32に送信中...
+
+Falando com o ESP32...
+Talking to the ESP32...
+Hablando con el ESP32...
+ESP32と通信中...
+
+Procurando redes...
+Searching for networks...
+Buscando redes...
+ネットワークを検索中...
+
+Nenhuma rede encontrada.
+No networks found.
+No se encontró ninguna red.
+ネットワークが見つかりません。
+
+O ESP32 só enxerga redes de 2,4 GHz.
+The ESP32 only sees 2.4 GHz networks.
+El ESP32 solo ve redes de 2,4 GHz.
+ESP32は2.4GHzだけに対応します。
+
+Aberta
+Open
+Abierta
+鍵なし
+
+{XIS} Conectar   {QUADRADO} Procurar   {BOLA} Voltar
+{XIS} Connect   {QUADRADO} Search   {BOLA} Back
+{XIS} Conectar   {QUADRADO} Buscar   {BOLA} Volver
+{XIS} 接続   {QUADRADO} 検索   {BOLA} 戻る
+
+{QUADRADO} Procurar   {BOLA} Voltar
+{QUADRADO} Search   {BOLA} Back
+{QUADRADO} Buscar   {BOLA} Volver
+{QUADRADO} 検索   {BOLA} 戻る
+
+No canto direito
+Right corner
+Esquina derecha
+右上
+
+No meio
+Center
+En el centro
+中央
+
+Clássico
+Classic
+Clásico
+クラシック
+
+Moeda
+Coin
+Moneda
+コイン
+
+Fanfarra
+Fanfare
+Fanfarria
+ファンファーレ
+
+Normal
+Normal
+Normal
+標準
+
+Alto
+High
+Alto
+大きい
+
+Baixo
+Low
+Bajo
+小さい
+
+Sem rede
+No network
+Sin red
+未設定
+
+Não conectou
+Not connected
+No conectó
+接続失敗
+
+Entrar
+Sign in
+Entrar
+ログイン
+
+Entrando...
+Signing in...
+Entrando...
+ログイン中...
+
+Recusada
+Refused
+Rechazada
+拒否されました
+
+Sem resposta
+No answer
+Sin respuesta
+応答なし
+
+Conecta o ESP32 à internet.
+Connects the ESP32 to the internet.
+Conecta el ESP32 a internet.
+ESP32をインターネットにつなぎます。
+
+Ele só enxerga redes de 2,4 GHz.
+It only sees 2.4 GHz networks.
+Solo ve redes de 2,4 GHz.
+2.4GHzだけに対応します。
+
+Sua conta do retroachievements.org.
+Your retroachievements.org account.
+Tu cuenta de retroachievements.org.
+retroachievements.orgのアカウント。
+
+A senha não fica guardada no PSIO.
+The password is not stored in the PSIO.
+La clave no se guarda en el PSIO.
+パスワードはPSIOに保存しません。
+
+Conquistas no jogo
+In-game achievements
+Logros en el juego
+ゲーム中の実績
+
+Liga as conquistas ao abrir um jogo.
+Turns on achievements when a game starts.
+Activa los logros al abrir un juego.
+ゲームの起動時に実績を有効にします。
+
+O jogo demora uns segundos a mais para abrir.
+The game takes a few more seconds to start.
+El juego tarda unos segundos más en abrir.
+起動に数秒長くかかります。
+
+Aviso na tela
+On-screen notice
+Aviso en pantalla
+画面の通知
+
+Onde aparece o nome da conquista,
+Where the achievement name appears,
+Dónde aparece el nombre del logro,
+ゲーム中、画面の上に出る
+
+no alto da tela, durante o jogo.
+at the top of the screen, during the game.
+en lo alto de la pantalla, durante el juego.
+実績名の位置を選びます。
+
+Som da conquista
+Achievement sound
+Sonido del logro
+実績の音
+
+Toca ao ganhar uma conquista. Ocupa memória:
+Plays when you earn one. It uses memory:
+Suena al ganar un logro. Ocupa memoria:
+実績の獲得時に鳴ります。実績が多い
+
+em jogo com conquistas demais, pode faltar alguma.
+games with too many achievements may miss some.
+si el juego tiene demasiados, puede faltar alguno.
+ゲームでは、一部が外れることがあります。
+
+Volume do som
+Sound volume
+Volumen del sonido
+音の大きさ
+
+O quanto o som da conquista se destaca
+How much the achievement sound stands out
+Cuánto destaca el sonido del logro
+ゲームの音楽に対する、
+
+da música do jogo.
+from the game music.
+sobre la música del juego.
+実績の音の大きさです。
+
+Luz da placa
+Board light
+Luz de la placa
+基板のランプ
+
+A luz colorida do ESP32.
+The colored light on the ESP32.
+La luz de color del ESP32.
+ESP32のカラーランプです。
+
+Verde é tudo pronto; dourada, conquista.
+Green means ready; gold, an achievement.
+Verde es todo listo; dorada, un logro.
+緑は準備完了、金色は実績の獲得です。
+
+Sair da conta do RetroAchievements?
+Sign out of RetroAchievements?
+¿Salir de la cuenta de RetroAchievements?
+ログアウトしますか?
+
+As conquistas já ganhas continuam no site.
+Achievements already earned stay on the site.
+Los logros ganados siguen en el sitio.
+獲得した実績はサイトに残ります。
+
+Nome de usuário
+User name
+Nombre de usuario
+ユーザー名
+
+O mesmo do site retroachievements.org.
+The same as on retroachievements.org.
+El mismo del sitio retroachievements.org.
+retroachievements.orgと同じ名前です。
+
+Seguir
+Next
+Seguir
+次へ
+
+Senha da conta
+Account password
+Clave de la cuenta
+パスワード
+
+O ESP32 usa a senha só para entrar.
+The ESP32 uses the password only to sign in.
+El ESP32 usa la clave solo para entrar.
+パスワードはログインだけに使います。
+
+As conquistas só funcionam no modo Direto.
+Achievements only work in Direct mode.
+Los logros solo funcionan en modo Directo.
+実績はダイレクト起動だけで使えます。
+
+Mude o Modo de início, nas Opções.
+Change the Start mode, in Options.
+Cambia el Modo de inicio, en Opciones.
+設定の起動方法を変えてください。
+
+Conta ligada.
+Signed in.
+Cuenta conectada.
+ログイン済みです。
+
+{XIS} sai dela neste ESP32.
+{XIS} signs out on this ESP32.
+{XIS} sale de ella en este ESP32.
+{XIS} このESP32からログアウトします。
+
+Conecte o Wi-Fi primeiro.
+Connect the Wi-Fi first.
+Conecta primero el Wi-Fi.
+先にWi-Fiへ接続してください。
+
+O site não aceitou o usuário ou a senha.
+The site refused the user name or password.
+El sitio no aceptó el usuario o la clave.
+ユーザー名かパスワードが違います。
+
+{XIS} tenta de novo.
+{XIS} tries again.
+{XIS} lo intenta otra vez.
+{XIS} もう一度入力します。
+
+O site não respondeu. Veja se o Wi-Fi tem
+The site did not answer. Check that the Wi-Fi
+El sitio no respondió. Mira si el Wi-Fi tiene
+サイトの応答がありません。接続を
+
+internet e tente de novo.
+has internet and try again.
+internet e inténtalo otra vez.
+確認して、もう一度試してください。
+
+Só no Direto
+Direct only
+Solo en Directo
+ダイレクト用
+
+{ESQ_DIR} Mudar   {BOLA} Voltar
+{ESQ_DIR} Change   {BOLA} Back
+{ESQ_DIR} Cambiar   {BOLA} Volver
+{ESQ_DIR} 変更   {BOLA} 戻る
+
+{XIS} Abrir   {BOLA} Voltar
+{XIS} Open   {BOLA} Back
+{XIS} Abrir   {BOLA} Volver
+{XIS} 開く   {BOLA} 戻る
+
+Abrir o jogo
+Open the game
+Abrir el juego
+ゲームを開く
+
+Jogar direto, sem abrir
+Play right away
+Jugar directamente
+すぐに起動する
+
+Buscar pelo nome
+Search by name
+Buscar por nombre
+名前で検索する
+
+Opções
+Options
+Opciones
+設定
+
+Voltar ou limpar a busca
+Back, or clear the search
+Volver o borrar la búsqueda
+戻る、検索を消す
+
+Mudar de jogo
+Change game
+Cambiar de juego
+ゲームを選ぶ
+
+Mudar de página
+Change page
+Cambiar de página
+ページを切り替える
+
+Mudar de letra
+Jump by letter
+Cambiar de letra
+次の文字へ移る
+
+Mostrar ou esconder as capas
+Show or hide the covers
+Mostrar u ocultar las carátulas
+画像の表示を切り替える
+
+Botões
+Buttons
+Botones
+ボタン
+
+Automática
+Automatic
+Automática
+自動
+
+Direto
+Direct
+Directo
+ダイレクト
+
+Sem rolagem
+Not on scroll
+Sin desplazar
+移動音なし
+
+Só no início
+Only at start
+Solo al inicio
+起動時のみ
+
+Longa
+Long
+Larga
+長い
+
+Curta
+Short
+Corta
+短い
+
+Não: abertura só em jogo da região do console.
+No: intro only if the game matches the region.
+No: intro solo si el juego es de la misma región.
+いいえ: 本体と同じ地域だけ画面を表示。
+
+Não: sem efeito neste console.
+No: no effect on this console.
+No: sin efecto en esta consola.
+いいえ: この本体では変わりません。
+
+Idioma
+Language
+Idioma
+言語
+
+Idioma dos textos do menu.
+Language of the menu texts.
+Idioma de los textos del menú.
+メニューの言語です。
+
+Sistema de vídeo
+Video system
+Sistema de vídeo
+映像方式
+
+Sinal de vídeo do menu. Se a imagem rolar
+Menu video signal. If the picture rolls or
+Señal de vídeo del menú. Si la imagen rueda
+メニューの映像信号です。画面が流れるか
+
+ou perder a cor, troque.
+loses color, change it.
+o pierde el color, cámbiala.
+色が消えるときに変えてください。
+
+Varredura progressiva
+Progressive scan
+Barrido progresivo
+プログレッシブ
+
+Sim: imagem firme, 240p.
+Yes: steady picture, 240p.
+Sí: imagen firme, 240p.
+はい: ちらつきのない240p。
+
+Não: entrelaçada, para TV que não aceita 240p.
+No: interlaced, for TVs that refuse 240p.
+No: entrelazado, para TV que no acepta 240p.
+いいえ: 240pが映らないテレビ用。
+
+Região do jogo
+Game region
+Región del juego
+ゲームの地域
+
+Região informada ao console ao iniciar o jogo.
+Region given to the console at game start.
+Región que recibe la consola al iniciar.
+起動時に本体へ伝える地域です。
+
+Automática: usa a do próprio jogo.
+Automatic: uses the region of the game.
+Automática: usa la del propio juego.
+自動: ゲームの地域を使います。
+
+Modo de início
+Start mode
+Modo de inicio
+起動方法
+
+Midboot: reinicia o console já com o jogo.
+Midboot: restarts the console with the game.
+Midboot: reinicia la consola con el juego.
+Midboot: 本体を再起動して始めます。
+
+Direto: mais rápido, mas pode falhar em alguns.
+Direct: faster, but may fail in some games.
+Directo: más rápido, pero falla en algunos.
+ダイレクト: 速いが、動かない物もあります。
+
+Fastboot no jogo
+Fastboot in games
+Fastboot en el juego
+ゲームの高速起動
+
+Sim: vai direto ao jogo, sem a abertura da Sony.
+Yes: goes straight in, without the Sony intro.
+Sí: va directo al juego, sin la intro de Sony.
+はい: SONYの画面を飛ばします。
+
+Voltar ao menu (IGR)
+Return to menu (IGR)
+Volver al menú (IGR)
+メニューに戻る(IGR)
+
+No jogo, segure L1+L2+R1+R2+Select+Start
+In a game, hold L1+L2+R1+R2+Select+Start
+En el juego, mantén L1+L2+R1+R2+Select+Start
+L1+L2+R1+R2+Select+Startを0.5秒
+
+por meio segundo para sair. Salve o jogo antes.
+for half a second to leave. Save first.
+medio segundo para salir. Guarda antes.
+押すと戻ります。先にセーブしてください。
+
+Fastboot ao ligar
+Fastboot at power on
+Fastboot al encender
+本体の高速起動
+
+Sim: ao ligar, pula a abertura do PS1 e vai
+Yes: at power on, skips the PS1 intro and goes
+Sí: al encender, salta la intro de PS1 y va
+はい: PS1の画面を飛ばしてメニューへ。
+
+para o menu. Vale depois de salvar.
+to the menu. Works after saving.
+al menú. Vale después de guardar.
+保存した後に有効になります。
+
+Animação de início
+Start animation
+Animación de inicio
+起動アニメ
+
+Tela com a capa antes do jogo.
+Screen with the cover before the game.
+Pantalla con la carátula antes del juego.
+ゲームの前に画像を表示します。
+
+Longa: uns 3 s. Curta: 1 s. Não: tela vazia.
+Long: about 3 s. Short: 1 s. No: blank screen.
+Larga: unos 3 s. Corta: 1 s. No: vacía.
+長い: 約3秒 短い: 1秒 いいえ: なし
+
+Efeitos sonoros
+Sound effects
+Efectos de sonido
+効果音
+
+Sons do menu.
+Menu sounds.
+Sonidos del menú.
+メニューの音です。
+
+Sem rolagem: cala só ao andar pela lista.
+Not on scroll: silent only while moving.
+Sin desplazar: calla solo al recorrer la lista.
+移動音なし: 一覧の移動だけ無音です。
+
+Vibração do controle
+Controller vibration
+Vibración del mando
+コントローラの振動
+
+Vibra ao abrir e iniciar jogos.
+Vibrates when opening and starting games.
+Vibra al abrir e iniciar juegos.
+ゲームを開くときと起動時に振動します。
+
+Só no início: apenas na animação de início.
+Only at start: just in the start animation.
+Solo al inicio: solo en la animación.
+起動時のみ: 起動アニメだけ振動します。
+
+Cor da seleção
+Highlight color
+Color de selección
+選択の色
+
+Cor da linha escolhida e das barras.
+Color of the chosen line and the bars.
+Color de la línea elegida y de las barras.
+選んだ行とバーの色です。
+
+Botão que confirma
+Confirm button
+Botón de confirmar
+決定ボタン
+
+Botão que aceita; o outro volta.
+The button that accepts; the other goes back.
+Botón que acepta; el otro vuelve.
+決定に使うボタンです。もう一方は戻る。
+
+Nos jogos japoneses é comum ser a bola.
+In Japanese games it is often the circle.
+En juegos japoneses suele ser el círculo.
+日本のゲームでは丸が一般的です。
+
+Papel de parede
+Wallpaper
+Fondo de pantalla
+壁紙
+
+Mostra o WALLPAPER.BMP da raiz do cartão
+Shows WALLPAPER.BMP from the card root
+Muestra WALLPAPER.BMP de la raíz de la tarjeta
+カードの一番上のWALLPAPER.BMPを
+
+(320x240, 24 bits) atrás do menu.
+(320x240, 24-bit) behind the menu.
+(320x240, 24 bits) detrás del menú.
+背景にします(320x240、24bit)。
+
+Ordem alfabética
+Alphabetical order
+Orden alfabético
+名前順
+
+Sim: jogos de A a Z.
+Yes: games from A to Z.
+Sí: juegos de la A a la Z.
+はい: AからZの順です。
+
+Não: na ordem em que estão no cartão.
+No: in the order they are on the card.
+No: en el orden en que están en la tarjeta.
+いいえ: カードに入っている順です。
+
+Protetor de tela
+Screen saver
+Protector de pantalla
+スクリーンセーバー
+
+Escurece a tela quando o menu fica parado,
+Darkens the screen when the menu is idle,
+Oscurece la pantalla con el menú parado,
+操作がないと画面を暗くして、
+
+para não marcar a TV.
+to protect the TV.
+para no marcar la TV.
+テレビの焼き付きを防ぎます。
+
+Tela: esquerda/direita
+Screen: left/right
+Pantalla: izq./der.
+画面: 左右
+
+Move a imagem do menu para os lados,
+Moves the menu picture sideways,
+Mueve la imagen del menú hacia los lados,
+メニューの位置を左右に動かします。
+
+se ela estiver cortada na TV.
+if it is cut off on the TV.
+si aparece cortada en la TV.
+端が切れるときに使います。
+
+Tela: cima/baixo
+Screen: up/down
+Pantalla: arriba/abajo
+画面: 上下
+
+Move a imagem do menu para cima ou para
+Moves the menu picture up or down,
+Mueve la imagen del menú hacia arriba o
+メニューの位置を上下に動かします。
+
+baixo, se ela estiver cortada na TV.
+if it is cut off on the TV.
+abajo, si aparece cortada en la TV.
+端が切れるときに使います。
+
+Internet e conquistas do RetroAchievements,
+Internet and RetroAchievements,
+Internet y logros de RetroAchievements,
+インターネットとRetroAchievements。
+
+pelo ESP32 ligado ao cartão de memória.
+through the ESP32 on the memory card.
+con el ESP32 unido a la tarjeta de memoria.
+メモリーカードにつないだESP32を使います。
+
+Botões do menu
+Menu buttons
+Botones del menú
+ボタンの説明
+
+O que cada botão faz na lista de jogos.
+What each button does in the game list.
+Qué hace cada botón en la lista de juegos.
+ゲーム一覧でのボタンの役割です。
+
+Informações do sistema
+System information
+Información del sistema
+システム情報
+
+Versões do menu, do PSIO e do console.
+Versions of the menu, the PSIO and the console.
+Versiones del menú, del PSIO y de la consola.
+メニュー、PSIO、本体の版です。
+
+Diagnóstico do sistema
+System diagnostics
+Diagnóstico del sistema
+システム診断
+
+Testes do cartucho, do cartão e do controle.
+Cartridge, card and controller tests.
+Pruebas del cartucho, la tarjeta y el mando.
+PSIO、カード、コントローラの検査です。
+
+Tela inicial do PS1
+PS1 home screen
+Pantalla inicial de PS1
+PS1の初期画面
+
+Abre a tela do console, sem o PSIO, para copiar
+Opens the console screen, without the PSIO, to
+Abre la pantalla de la consola, sin el PSIO, para
+PSIOを使わず本体の画面を開き、
+
+ou apagar saves do cartão de memória.
+copy or delete memory card saves.
+copiar o borrar partidas de la tarjeta de memoria.
+セーブデータをコピー、削除できます。
+
+Falta o cartão de memória com o PS1 Link
+The memory card with PS1 Link is missing
+Falta la tarjeta de memoria con PS1 Link
+PS1 Linkのメモリーカードがありません
+
+(PSXMemCard ou parecido, em modo PS1).
+(PSXMemCard or similar, in PS1 mode).
+(PSXMemCard o similar, en modo PS1).
+(PSXMemCardなど、PS1モード)。
+
+O cartão está certo, mas o ESP32 não responde.
+The card is fine, but the ESP32 does not answer.
+La tarjeta está bien, pero el ESP32 no responde.
+カードは正常ですが、ESP32が無応答です。
+
+Confira a energia dele e o cabo até o cartão.
+Check its power and the cable to the card.
+Revisa su corriente y el cable a la tarjeta.
+電源とカードへのケーブルを確認。
+
+Ir para a tela inicial do PS1?
+Go to the PS1 home screen?
+¿Ir a la pantalla inicial de PS1?
+PS1の初期画面を開きますか?
+
+Para voltar ao menu, desligue e ligue.
+To return to the menu, power off and on.
+Para volver al menú, apaga y enciende.
+電源を入れ直すとメニューに戻ります。
+
+Só vale no modo de início Midboot.
+Only works in Midboot start mode.
+Solo vale en el modo de inicio Midboot.
+起動方法がMidbootのときだけ有効です。
+
+Sai do jogo pelo controle. Para usar, mude o
+Leaves the game from the controller. To use it,
+Sale del juego con el mando. Para usarlo,
+コントローラでゲームを終えます。
+
+No Direto o console não reinicia.
+In Direct mode the console does not restart.
+En Directo la consola no se reinicia.
+ダイレクトでは本体を再起動しません。
+
+Modo de início para Direto.
+change the Start mode to Direct.
+cambia el Modo de inicio a Directo.
+起動方法をダイレクトにしてください。
+
+Procurando...
+Searching...
+Buscando...
+検索中...
+
+Não encontrado
+Not found
+No encontrado
+見つかりません
+
+Só no Midboot
+Midboot only
+Solo en Midboot
+Midboot用
+
+Não há WALLPAPER.BMP no cartão
+There is no WALLPAPER.BMP on the card
+No hay WALLPAPER.BMP en la tarjeta
+WALLPAPER.BMPがありません
+
+{CIMA_BAIXO} Escolher   {XIS} Confirmar
+{CIMA_BAIXO} Choose   {XIS} Confirm
+{CIMA_BAIXO} Elegir   {XIS} Confirmar
+{CIMA_BAIXO} 選択   {XIS} 決定
+
+%d encontrado
+%d found
+%d encontrado
+%d件
+
+%d encontrados
+%d found
+%d encontrados
+%d件
+
+Busca
+Search
+Búsqueda
+検索
+
+{XIS} Letra  {QUADRADO} Apagar  {TRIANGULO} Limpar  {START} Pronto
+{XIS} Key  {QUADRADO} Delete  {TRIANGULO} Clear  {START} Done
+{XIS} Letra  {QUADRADO} Borrar  {TRIANGULO} Vaciar  {START} Listo
+{XIS} 入力  {QUADRADO} 削除  {TRIANGULO} 全消去  {START} 完了
+
+Carregando capas: %d de %d
+Loading covers: %d of %d
+Cargando carátulas: %d de %d
+画像を読み込み中: %d / %d
+
+Aperte um botão para pular
+Press any button to skip
+Pulsa un botón para saltar
+ボタンを押すと飛ばします
+
+Demo
+Demo
+Demo
+デモ
+
+Jogos
+Games
+Juegos
+ゲーム
+
+Pasta
+Folder
+Carpeta
+フォルダ
+
+Busca: %s
+Search: %s
+Búsqueda: %s
+検索: %s
+
+Nada encontrado
+Nothing found
+No se encontró nada
+見つかりません
+
+Nenhum jogo aqui
+No games here
+No hay juegos aquí
+ゲームがありません
+
+{XIS} Abrir  {START} Jogar  {QUADRADO} Buscar  {BOLA} Limpar busca
+{XIS} Open  {START} Play  {QUADRADO} Search  {BOLA} Clear search
+{XIS} Abrir  {START} Jugar  {QUADRADO} Buscar  {BOLA} Borrar búsq.
+{XIS} 開く  {START} 起動  {QUADRADO} 検索  {BOLA} 検索を消す
+
+{XIS} Abrir   {START} Jogar   {QUADRADO} Buscar   {TRIANGULO} Opções
+{XIS} Open   {START} Play   {QUADRADO} Search   {TRIANGULO} Options
+{XIS} Abrir   {START} Jugar   {QUADRADO} Buscar   {TRIANGULO} Opciones
+{XIS} 開く   {START} 起動   {QUADRADO} 検索   {TRIANGULO} 設定
+
+{XIS} Abrir   {START} Jogar   {QUADRADO} Buscar   {BOLA} Voltar
+{XIS} Open   {START} Play   {QUADRADO} Search   {BOLA} Back
+{XIS} Abrir   {START} Jugar   {QUADRADO} Buscar   {BOLA} Volver
+{XIS} 開く   {START} 起動   {QUADRADO} 検索   {BOLA} 戻る
+
+falhou
+failed
+falló
+failed
+
+1 Programa rodando
+1 Program running
+1 Programa en marcha
+1 Program running
+
+  Voltando do jogo
+  Returning from the game
+  Volviendo del juego
+  Returning from the game
+
+  Sem resposta, esperando mais
+  No answer, waiting longer
+  Sin respuesta, esperando más
+  No answer, waiting longer
+
+2 CD: erro
+2 CD: error
+2 CD: error
+2 CD: error
+
+3 Modo menu ligado
+3 Menu mode on
+3 Modo menú activado
+3 Menu mode on
+
+Erro de leitura
+Read error
+Error de lectura
+Read error
+
+Dados estranhos
+Strange data
+Datos extraños
+Strange data
+
+5 ID do cartucho: %02X %s
+5 Cartridge ID: %02X %s
+5 ID del cartucho: %02X %s
+5 Cartridge ID: %02X %s
+
+(esperado 0F ou 17)
+(expected 0F or 17)
+(se esperaba 0F o 17)
+(expected 0F or 17)
+
+  Sem IRQ: ID %02X estado %02X
+  Without IRQ: ID %02X state %02X
+  Sin IRQ: ID %02X estado %02X
+  Without IRQ: ID %02X state %02X
+
+  De novo: ID %02X
+  Again: ID %02X
+  De nuevo: ID %02X
+  Again: ID %02X
+
+O cartucho não respondeu. Tire uma foto desta tela.
+The cartridge did not answer. Take a photo of this.
+El cartucho no respondió. Haz una foto de esto.
+PSIOの応答なし。画面を撮ってください。
+
+{START} Demo   {QUADRADO} Seguir mesmo assim
+{START} Demo   {QUADRADO} Continue anyway
+{START} Demo   {QUADRADO} Seguir de todos modos
+{START} デモ   {QUADRADO} このまま続ける
+
+Som, controle e vídeo
+Sound, controller and video
+Sonido, mando y vídeo
+Sound, controller and video
+
+Tire uma foto desta tela
+Take a photo of this screen
+Haz una foto de esta pantalla
+この画面を撮影してください
+
+Nenhum
+None
+Ninguno
+なし
+
+Analógico (Dual Shock)
+Analog (Dual Shock)
+Analógico (Dual Shock)
+アナログ(Dual Shock)
+
+Analógico
+Analog
+Analógico
+アナログ
+
+Pistola
+Light gun
+Pistola
+ガンコン
+
+Desconhecido
+Unknown
+Desconocido
+不明
+
